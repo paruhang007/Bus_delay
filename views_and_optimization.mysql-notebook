@@ -1,0 +1,4128 @@
+{
+    "type": "MySQLNotebook",
+    "version": "1.0",
+    "caption": "DB Notebook 7",
+    "content": "-- A view is a virtual table based on a stored SQL query. Instead of repeatedly writing complex joins, users can retrieve information directly from a view.\n-- creating passanger view \nUSE bus_delay_research;\n\nCREATE OR REPLACE VIEW vw_passenger_responses AS\nSELECT\n    pr.response_id,\n    br.route_number,\n    pr.late_frequency,\n    pr.usual_delay,\n    pr.early_departure_observed,\n    pr.missed_service_experienced\nFROM Passenger_Response pr\nLEFT JOIN Bus_Route br\n    ON pr.route_id = br.route_id;\nSELECT * FROM vw_passenger_responses;\n-- creating driver response view \nCREATE OR REPLACE VIEW vw_driver_responses AS\nSELECT\n    dr.response_id,\n    dr.traffic_disruption_time,\n    df1.factor_name AS main_delay_factor,\n    df2.factor_name AS early_departure_factor,\n    df3.factor_name AS cancellation_reason\n\nFROM Driver_Response dr\n\nJOIN Delay_Factor df1\n    ON dr.main_delay_factor_id = df1.factor_id\n\nJOIN Delay_Factor df2\n    ON dr.early_departure_factor_id = df2.factor_id\n\nJOIN Delay_Factor df3\n    ON dr.cancellation_reason_id = df3.factor_id;\nSELECT * FROM vw_driver_responses;\n-- Creating a route reliability summary view\nCREATE OR REPLACE VIEW vw_route_reliability AS\nSELECT\n    br.route_number,\n    COUNT(*) AS total_passengers,\n\n    SUM(CASE\n        WHEN pr.late_frequency IN ('Often', 'Very often')\n        THEN 1 ELSE 0\n    END) AS frequent_delay_reports,\n\n    ROUND(AVG(CASE\n        WHEN pr.late_frequency IN ('Often', 'Very often')\n        THEN 1.0 ELSE 0.0\n    END) * 100, 2) AS frequent_delay_pct,\n\n    ROUND(AVG(CASE\n        WHEN pr.early_departure_observed = 'Yes'\n        THEN 1.0 ELSE 0.0\n    END) * 100, 2) AS early_departure_pct,\n\n    ROUND(AVG(CASE\n        WHEN pr.missed_service_experienced = 'Yes'\n        THEN 1.0 ELSE 0.0\n    END) * 100, 2) AS missed_service_pct\n\nFROM Passenger_Response pr\nJOIN Bus_Route br\n    ON pr.route_id = br.route_id\n\nGROUP BY br.route_id, br.route_number;\nSELECT *\nFROM vw_route_reliability\nORDER BY total_passengers DESC;\n-- creating driver delay summary view \nCREATE OR REPLACE VIEW vw_delay_factor_summary AS\nSELECT\n    df.factor_name AS delay_factor,\n    COUNT(*) AS total_drivers,\n\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Driver_Response), 2\n    ) AS percentage\n\nFROM Driver_Response dr\nJOIN Delay_Factor df\n    ON dr.main_delay_factor_id = df.factor_id\n\nWHERE df.factor_type = 'Delay'\n\nGROUP BY df.factor_id, df.factor_name;\n\nSELECT *\nFROM vw_delay_factor_summary\nORDER BY total_drivers DESC;\nSHOW FULL TABLES\nWHERE Table_type = 'VIEW';\n-- checking existing indexes \nSHOW INDEX FROM Respondent;\n\nSHOW INDEX FROM Bus_Route;\n\nSHOW INDEX FROM Passenger_Response;\n\nSHOW INDEX FROM Driver_Response;\n\nSHOW INDEX FROM Driver_Route;\n\nSHOW INDEX FROM Delay_Factor;\n-- examine query performance before indexing \nEXPLAIN\nSELECT *\nFROM Passenger_Response\nWHERE late_frequency = 'Often'\n  AND route_id = (\n      SELECT route_id\n      FROM Bus_Route\n      WHERE route_number = '850'\n  );\n\nCREATE INDEX idx_passenger_route_frequency\nON Passenger_Response (route_id, late_frequency);\n-- examining performance after indexing \nEXPLAIN\nSELECT *\nFROM Passenger_Response\nWHERE late_frequency = 'Often'\n  AND route_id = (\n      SELECT route_id\n      FROM Bus_Route\n      WHERE route_number = '850'\n  );\nSHOW INDEX FROM Passenger_Response;\n",
+    "options": {
+        "tabSize": 4,
+        "insertSpaces": true,
+        "indentSize": 4,
+        "defaultEOL": "LF",
+        "trimAutoWhitespace": true
+    },
+    "viewState": {
+        "cursorState": [
+            {
+                "inSelectionMode": false,
+                "selectionStart": {
+                    "lineNumber": 131,
+                    "column": 1
+                },
+                "position": {
+                    "lineNumber": 131,
+                    "column": 1
+                }
+            }
+        ],
+        "viewState": {
+            "scrollLeft": 0,
+            "firstPosition": {
+                "lineNumber": 107,
+                "column": 1
+            },
+            "firstPositionDeltaTop": 20
+        },
+        "contributionsState": {
+            "editor.contrib.folding": {},
+            "editor.contrib.wordHighlighter": false
+        }
+    },
+    "contexts": [
+        {
+            "state": {
+                "start": 1,
+                "end": 15,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "02d4d191-7a72-446b-f928-0fd4ddf42e0a",
+                            "content": "OK, 0 records retrieved in 0.466ms"
+                        },
+                        {
+                            "type": 2,
+                            "index": 1,
+                            "resultId": "b681871b-df92-490f-d7ff-ef8e44db2c04",
+                            "content": "OK, 0 records retrieved in 3.941ms"
+                        }
+                    ]
+                },
+                "currentHeight": 46,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 207
+                        },
+                        "contentStart": 184,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 207,
+                            "length": 292
+                        },
+                        "contentStart": 209,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 16,
+                "end": 16,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "1ae01937-7f5b-4d92-c667-ce5f3a0c046b"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 37
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "1ae01937-7f5b-4d92-c667-ce5f3a0c046b",
+                    "rows": [
+                        {
+                            "0": 1,
+                            "1": "40",
+                            "2": "Often",
+                            "3": "11-15 minutes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 2,
+                            "1": "222",
+                            "2": "Sometimes",
+                            "3": "1-5 minutes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 3,
+                            "1": "102",
+                            "2": "Often",
+                            "3": "1-5 minutes",
+                            "4": "Unsure",
+                            "5": "No"
+                        },
+                        {
+                            "0": 4,
+                            "1": "103",
+                            "2": "Very often",
+                            "3": "1-5 minutes",
+                            "4": "No",
+                            "5": "No"
+                        },
+                        {
+                            "0": 5,
+                            "1": "422",
+                            "2": "Often",
+                            "3": "1-5 minutes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 6,
+                            "1": "30",
+                            "2": "Sometimes",
+                            "3": "1-5 minutes",
+                            "4": "Unsure",
+                            "5": "No"
+                        },
+                        {
+                            "0": 7,
+                            "1": "850",
+                            "2": "Sometimes",
+                            "3": "11-15 minutes",
+                            "4": "No",
+                            "5": "Unsure"
+                        },
+                        {
+                            "0": 8,
+                            "1": "850",
+                            "2": "Sometimes",
+                            "3": "1-5 minutes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 9,
+                            "1": "158",
+                            "2": "Sometimes",
+                            "3": "11-15 minutes",
+                            "4": "No",
+                            "5": "Unsure"
+                        },
+                        {
+                            "0": 10,
+                            "1": "32",
+                            "2": "Sometimes",
+                            "3": "11-15 minutes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 11,
+                            "1": "115",
+                            "2": "Sometimes",
+                            "3": "1-5 minutes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 12,
+                            "1": "850",
+                            "2": "Sometimes",
+                            "3": "1-5 minutes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 13,
+                            "1": "850",
+                            "2": "Sometimes",
+                            "3": "1-5 minutes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 14,
+                            "1": "850",
+                            "2": "Sometimes",
+                            "3": "11-15 minutes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 15,
+                            "1": "34A",
+                            "2": "Sometimes",
+                            "3": "1-5 minutes",
+                            "4": "No",
+                            "5": "No"
+                        },
+                        {
+                            "0": 16,
+                            "1": "34A",
+                            "2": "Never",
+                            "3": "unsure or no delay observed",
+                            "4": "No",
+                            "5": "No"
+                        },
+                        {
+                            "0": 17,
+                            "1": "37",
+                            "2": "Sometimes",
+                            "3": "1-5 minutes",
+                            "4": "No",
+                            "5": "No"
+                        },
+                        {
+                            "0": 18,
+                            "1": "A3",
+                            "2": "Often",
+                            "3": "6-10 minutes",
+                            "4": "Yes",
+                            "5": "No"
+                        },
+                        {
+                            "0": 19,
+                            "1": "36",
+                            "2": "Very often",
+                            "3": "16-20 minutes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 20,
+                            "1": "30",
+                            "2": "Sometimes",
+                            "3": "1-5 minutes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 21,
+                            "1": "41",
+                            "2": "Sometimes",
+                            "3": "1-5 minutes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 22,
+                            "1": "1",
+                            "2": "Often",
+                            "3": "6-10 minutes",
+                            "4": "Yes",
+                            "5": "No"
+                        },
+                        {
+                            "0": 23,
+                            "1": "33",
+                            "2": "Often",
+                            "3": "11-15 minutes",
+                            "4": "Yes",
+                            "5": "No"
+                        },
+                        {
+                            "0": 24,
+                            "1": "33",
+                            "2": "Often",
+                            "3": "11-15 minutes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 25,
+                            "1": "1A",
+                            "2": "Often",
+                            "3": "6-10 minutes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 26,
+                            "1": "30",
+                            "2": "Often",
+                            "3": "16-20 minutes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 27,
+                            "1": "30",
+                            "2": "Often",
+                            "3": "16-20 minutes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 28,
+                            "1": "37",
+                            "2": "Often",
+                            "3": "16-20 minutes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 29,
+                            "1": "37",
+                            "2": "Often",
+                            "3": "16-20 minutes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 30,
+                            "1": "41",
+                            "2": "Often",
+                            "3": "6-10 minutes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "response_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "route_number",
+                            "field": "1",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "late_frequency",
+                            "field": "2",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "usual_delay",
+                            "field": "3",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "early_departure_observed",
+                            "field": "4",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "missed_service_experienced",
+                            "field": "5",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 30 records retrieved in 0.619ms"
+                    },
+                    "totalRowCount": 30,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT * FROM vw_passenger_responses",
+                    "updatable": false,
+                    "fullTableName": "vw_passenger_responses"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 17,
+                "end": 35,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "253e9b21-c11e-40a1-de0c-60d82bda51af",
+                            "content": "OK, 0 records retrieved in 2.775ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 513
+                        },
+                        "contentStart": 34,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 36,
+                "end": 36,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "a2e0cad8-36b9-4efe-b9ec-5f0944b657b4"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 34
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "a2e0cad8-36b9-4efe-b9ec-5f0944b657b4",
+                    "rows": [
+                        {
+                            "0": 1,
+                            "1": "07:00-09:59",
+                            "2": "Traffic congestion",
+                            "3": "Lighter traffic than expected",
+                            "4": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 2,
+                            "1": "07:00-09:59",
+                            "2": "Traffic congestion",
+                            "3": "Lighter traffic than expected",
+                            "4": "No cancellations observed"
+                        },
+                        {
+                            "0": 3,
+                            "1": "07:00-09:59",
+                            "2": "Traffic congestion",
+                            "3": "Lighter traffic than expected",
+                            "4": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 4,
+                            "1": "07:00-09:59",
+                            "2": "Traffic congestion",
+                            "3": "Lighter traffic than expected",
+                            "4": "Unsure"
+                        },
+                        {
+                            "0": 5,
+                            "1": "No consistent time",
+                            "2": "Roadworks or diversions",
+                            "3": "No early departure observed",
+                            "4": "Road closure or major traffic incident"
+                        },
+                        {
+                            "0": 6,
+                            "1": "15:00-18:59",
+                            "2": "Vehicle issues",
+                            "3": "Lighter traffic than expected",
+                            "4": "Severe weather"
+                        },
+                        {
+                            "0": 7,
+                            "1": "15:00-18:59",
+                            "2": "Traffic congestion",
+                            "3": "Unsure",
+                            "4": "No cancellations observed"
+                        },
+                        {
+                            "0": 8,
+                            "1": "07:00-09:59",
+                            "2": "Traffic congestion",
+                            "3": "Timetable allows more travel time than needed",
+                            "4": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 9,
+                            "1": "15:00-18:59",
+                            "2": "Traffic congestion",
+                            "3": "Lighter traffic than expected",
+                            "4": "Unsure"
+                        },
+                        {
+                            "0": 10,
+                            "1": "15:00-18:59",
+                            "2": "Boarding or alighting delays",
+                            "3": "Timing information issues",
+                            "4": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 11,
+                            "1": "No consistent time",
+                            "2": "Vehicle issues",
+                            "3": "Lighter traffic than expected",
+                            "4": "Road closure or major traffic incident"
+                        },
+                        {
+                            "0": 12,
+                            "1": "15:00-18:59",
+                            "2": "Boarding or alighting delays",
+                            "3": "Timing information issues",
+                            "4": "Severe weather"
+                        },
+                        {
+                            "0": 13,
+                            "1": "07:00-09:59",
+                            "2": "Boarding or alighting delays",
+                            "3": "Lighter traffic than expected",
+                            "4": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 14,
+                            "1": "15:00-18:59",
+                            "2": "Roadworks or diversions",
+                            "3": "Timetable allows more travel time than needed",
+                            "4": "Road closure or major traffic incident"
+                        },
+                        {
+                            "0": 15,
+                            "1": "07:00-09:59",
+                            "2": "Boarding or alighting delays",
+                            "3": "No early departure observed",
+                            "4": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 16,
+                            "1": "15:00-18:59",
+                            "2": "Roadworks or diversions",
+                            "3": "Lighter traffic than expected",
+                            "4": "No cancellations observed"
+                        },
+                        {
+                            "0": 17,
+                            "1": "07:00-09:59",
+                            "2": "Traffic congestion",
+                            "3": "Lighter traffic than expected",
+                            "4": "Vehicle breakdown or unavailability"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "response_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "traffic_disruption_time",
+                            "field": "1",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "main_delay_factor",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "early_departure_factor",
+                            "field": "3",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "cancellation_reason",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 17 records retrieved in 0.555ms"
+                    },
+                    "totalRowCount": 17,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT * FROM vw_driver_responses",
+                    "updatable": false,
+                    "fullTableName": "vw_driver_responses"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 37,
+                "end": 67,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "6fd9eb76-3aa1-4645-a03a-f4508590c1a6",
+                            "content": "OK, 0 records retrieved in 2.435ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 824
+                        },
+                        "contentStart": 45,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 68,
+                "end": 70,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "74e0c588-a24a-4fca-8696-c9ef7d94c134"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 66
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "74e0c588-a24a-4fca-8696-c9ef7d94c134",
+                    "rows": [
+                        {
+                            "0": "850",
+                            "1": 5,
+                            "2": "0",
+                            "3": "0.00",
+                            "4": "0.00",
+                            "5": "80.00"
+                        },
+                        {
+                            "0": "30",
+                            "1": 4,
+                            "2": "2",
+                            "3": "50.00",
+                            "4": "75.00",
+                            "5": "75.00"
+                        },
+                        {
+                            "0": "37",
+                            "1": 3,
+                            "2": "2",
+                            "3": "66.67",
+                            "4": "66.67",
+                            "5": "66.67"
+                        },
+                        {
+                            "0": "34A",
+                            "1": 2,
+                            "2": "0",
+                            "3": "0.00",
+                            "4": "0.00",
+                            "5": "0.00"
+                        },
+                        {
+                            "0": "41",
+                            "1": 2,
+                            "2": "1",
+                            "3": "50.00",
+                            "4": "50.00",
+                            "5": "100.00"
+                        },
+                        {
+                            "0": "33",
+                            "1": 2,
+                            "2": "2",
+                            "3": "100.00",
+                            "4": "50.00",
+                            "5": "50.00"
+                        },
+                        {
+                            "0": "40",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00",
+                            "4": "100.00",
+                            "5": "100.00"
+                        },
+                        {
+                            "0": "222",
+                            "1": 1,
+                            "2": "0",
+                            "3": "0.00",
+                            "4": "100.00",
+                            "5": "100.00"
+                        },
+                        {
+                            "0": "102",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00",
+                            "4": "0.00",
+                            "5": "0.00"
+                        },
+                        {
+                            "0": "103",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00",
+                            "4": "0.00",
+                            "5": "0.00"
+                        },
+                        {
+                            "0": "422",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00",
+                            "4": "0.00",
+                            "5": "100.00"
+                        },
+                        {
+                            "0": "158",
+                            "1": 1,
+                            "2": "0",
+                            "3": "0.00",
+                            "4": "0.00",
+                            "5": "0.00"
+                        },
+                        {
+                            "0": "32",
+                            "1": 1,
+                            "2": "0",
+                            "3": "0.00",
+                            "4": "100.00",
+                            "5": "100.00"
+                        },
+                        {
+                            "0": "115",
+                            "1": 1,
+                            "2": "0",
+                            "3": "0.00",
+                            "4": "100.00",
+                            "5": "100.00"
+                        },
+                        {
+                            "0": "A3",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00",
+                            "4": "100.00",
+                            "5": "0.00"
+                        },
+                        {
+                            "0": "36",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00",
+                            "4": "0.00",
+                            "5": "100.00"
+                        },
+                        {
+                            "0": "1",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00",
+                            "4": "100.00",
+                            "5": "0.00"
+                        },
+                        {
+                            "0": "1A",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00",
+                            "4": "0.00",
+                            "5": "100.00"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "route_number",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_passengers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "frequent_delay_reports",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "frequent_delay_pct",
+                            "field": "3",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "early_departure_pct",
+                            "field": "4",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "missed_service_pct",
+                            "field": "5",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 18 records retrieved in 1.063ms"
+                    },
+                    "totalRowCount": 18,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT *\nFROM vw_route_reliability\nORDER BY total_passengers DESC",
+                    "updatable": false,
+                    "fullTableName": "vw_route_reliability"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 71,
+                "end": 89,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "1b4583ee-0f01-4774-ce7a-d27c57114e99",
+                            "content": "OK, 0 records retrieved in 1.843ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 435
+                        },
+                        "contentStart": 39,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 435,
+                            "length": 1
+                        },
+                        "contentStart": 434,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 90,
+                "end": 92,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "88c9cde8-39b1-4448-eefa-80e4545fe61e"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 66
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "88c9cde8-39b1-4448-eefa-80e4545fe61e",
+                    "rows": [
+                        {
+                            "0": "Traffic congestion",
+                            "1": 8,
+                            "2": "47.06"
+                        },
+                        {
+                            "0": "Boarding or alighting delays",
+                            "1": 4,
+                            "2": "23.53"
+                        },
+                        {
+                            "0": "Roadworks or diversions",
+                            "1": 3,
+                            "2": "17.65"
+                        },
+                        {
+                            "0": "Vehicle issues",
+                            "1": 2,
+                            "2": "11.76"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "delay_factor",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_drivers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "percentage",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 4 records retrieved in 0.977ms"
+                    },
+                    "totalRowCount": 4,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT *\nFROM vw_delay_factor_summary\nORDER BY total_drivers DESC",
+                    "updatable": false,
+                    "fullTableName": "vw_delay_factor_summary"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 93,
+                "end": 94,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "2be55a23-2681-4e43-bd31-f5084d626f59"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 43
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "2be55a23-2681-4e43-bd31-f5084d626f59",
+                    "rows": [
+                        {
+                            "0": "vw_delay_factor_summary",
+                            "1": "VIEW"
+                        },
+                        {
+                            "0": "vw_driver_responses",
+                            "1": "VIEW"
+                        },
+                        {
+                            "0": "vw_passenger_responses",
+                            "1": "VIEW"
+                        },
+                        {
+                            "0": "vw_route_reliability",
+                            "1": "VIEW"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Tables_in_bus_delay_research",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Table_type",
+                            "field": "1",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 4 records retrieved in 1.482ms"
+                    },
+                    "totalRowCount": 4,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SHOW FULL TABLES\nWHERE Table_type = 'VIEW'",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 95,
+                "end": 106,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "ad36e2df-c349-43b8-f499-aec9a2e82ef1",
+                        "f8ca6838-f168-4217-96b2-b52bfdf3919c",
+                        "86b437d2-29af-4ed6-c34c-87969c75db2a",
+                        "449231c8-81f7-4dd1-81ea-253b88c1fcc0",
+                        "6c11a94b-3f4c-41fd-9bd4-310a6dfbb795",
+                        "37b9a8af-5b92-43bc-99ba-8d12d12f7587"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 57
+                        },
+                        "contentStart": 30,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 57,
+                            "length": 28
+                        },
+                        "contentStart": 59,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 85,
+                            "length": 37
+                        },
+                        "contentStart": 87,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 122,
+                            "length": 34
+                        },
+                        "contentStart": 124,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 156,
+                            "length": 31
+                        },
+                        "contentStart": 158,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 187,
+                            "length": 31
+                        },
+                        "contentStart": 189,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "ad36e2df-c349-43b8-f499-aec9a2e82ef1",
+                    "rows": [
+                        {
+                            "0": "respondent",
+                            "1": 0,
+                            "2": "PRIMARY",
+                            "3": 1,
+                            "4": "respondent_id",
+                            "5": "A",
+                            "6": 47,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "respondent",
+                            "1": 0,
+                            "2": "uq_respondent_source",
+                            "3": 1,
+                            "4": "respondent_type",
+                            "5": "A",
+                            "6": 2,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "respondent",
+                            "1": 0,
+                            "2": "uq_respondent_source",
+                            "3": 2,
+                            "4": "source_staging_id",
+                            "5": "A",
+                            "6": 47,
+                            "7": null,
+                            "8": null,
+                            "9": "YES",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Table",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Non_unique",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Key_name",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Seq_in_index",
+                            "field": "3",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Column_name",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Collation",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Cardinality",
+                            "field": "6",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Sub_part",
+                            "field": "7",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Packed",
+                            "field": "8",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Null",
+                            "field": "9",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_type",
+                            "field": "10",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Comment",
+                            "field": "11",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_comment",
+                            "field": "12",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Visible",
+                            "field": "13",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Expression",
+                            "field": "14",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 2.62ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- checking existing indexes \nSHOW INDEX FROM Respondent",
+                    "updatable": false
+                },
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "f8ca6838-f168-4217-96b2-b52bfdf3919c",
+                    "rows": [
+                        {
+                            "0": "Bus_Route",
+                            "1": 0,
+                            "2": "PRIMARY",
+                            "3": 1,
+                            "4": "route_id",
+                            "5": "A",
+                            "6": 20,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Bus_Route",
+                            "1": 0,
+                            "2": "route_number",
+                            "3": 1,
+                            "4": "route_number",
+                            "5": "A",
+                            "6": 20,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Table",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Non_unique",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Key_name",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Seq_in_index",
+                            "field": "3",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Column_name",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Collation",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Cardinality",
+                            "field": "6",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Sub_part",
+                            "field": "7",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Packed",
+                            "field": "8",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Null",
+                            "field": "9",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_type",
+                            "field": "10",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Comment",
+                            "field": "11",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_comment",
+                            "field": "12",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Visible",
+                            "field": "13",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Expression",
+                            "field": "14",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 2 records retrieved in 1.753ms"
+                    },
+                    "totalRowCount": 2,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 1,
+                    "sql": "\n\nSHOW INDEX FROM Bus_Route",
+                    "updatable": false
+                },
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "86b437d2-29af-4ed6-c34c-87969c75db2a",
+                    "rows": [
+                        {
+                            "0": "Passenger_Response",
+                            "1": 0,
+                            "2": "PRIMARY",
+                            "3": 1,
+                            "4": "response_id",
+                            "5": "A",
+                            "6": 30,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Passenger_Response",
+                            "1": 0,
+                            "2": "respondent_id",
+                            "3": 1,
+                            "4": "respondent_id",
+                            "5": "A",
+                            "6": 30,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Passenger_Response",
+                            "1": 1,
+                            "2": "route_id",
+                            "3": 1,
+                            "4": "route_id",
+                            "5": "A",
+                            "6": 18,
+                            "7": null,
+                            "8": null,
+                            "9": "YES",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Table",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Non_unique",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Key_name",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Seq_in_index",
+                            "field": "3",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Column_name",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Collation",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Cardinality",
+                            "field": "6",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Sub_part",
+                            "field": "7",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Packed",
+                            "field": "8",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Null",
+                            "field": "9",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_type",
+                            "field": "10",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Comment",
+                            "field": "11",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_comment",
+                            "field": "12",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Visible",
+                            "field": "13",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Expression",
+                            "field": "14",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 6.467ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 2,
+                    "sql": "\n\nSHOW INDEX FROM Passenger_Response",
+                    "updatable": false
+                },
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "449231c8-81f7-4dd1-81ea-253b88c1fcc0",
+                    "rows": [
+                        {
+                            "0": "Driver_Response",
+                            "1": 0,
+                            "2": "PRIMARY",
+                            "3": 1,
+                            "4": "response_id",
+                            "5": "A",
+                            "6": 17,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Driver_Response",
+                            "1": 0,
+                            "2": "respondent_id",
+                            "3": 1,
+                            "4": "respondent_id",
+                            "5": "A",
+                            "6": 17,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Driver_Response",
+                            "1": 1,
+                            "2": "main_delay_factor_id",
+                            "3": 1,
+                            "4": "main_delay_factor_id",
+                            "5": "A",
+                            "6": 4,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Driver_Response",
+                            "1": 1,
+                            "2": "main_delay_factor_id",
+                            "3": 2,
+                            "4": "main_delay_factor_type",
+                            "5": "A",
+                            "6": 4,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Driver_Response",
+                            "1": 1,
+                            "2": "early_departure_factor_id",
+                            "3": 1,
+                            "4": "early_departure_factor_id",
+                            "5": "A",
+                            "6": 5,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Driver_Response",
+                            "1": 1,
+                            "2": "early_departure_factor_id",
+                            "3": 2,
+                            "4": "early_departure_factor_type",
+                            "5": "A",
+                            "6": 5,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Driver_Response",
+                            "1": 1,
+                            "2": "cancellation_reason_id",
+                            "3": 1,
+                            "4": "cancellation_reason_id",
+                            "5": "A",
+                            "6": 5,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Driver_Response",
+                            "1": 1,
+                            "2": "cancellation_reason_id",
+                            "3": 2,
+                            "4": "cancellation_reason_type",
+                            "5": "A",
+                            "6": 5,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Table",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Non_unique",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Key_name",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Seq_in_index",
+                            "field": "3",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Column_name",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Collation",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Cardinality",
+                            "field": "6",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Sub_part",
+                            "field": "7",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Packed",
+                            "field": "8",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Null",
+                            "field": "9",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_type",
+                            "field": "10",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Comment",
+                            "field": "11",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_comment",
+                            "field": "12",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Visible",
+                            "field": "13",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Expression",
+                            "field": "14",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 8 records retrieved in 2.49ms"
+                    },
+                    "totalRowCount": 8,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 3,
+                    "sql": "\n\nSHOW INDEX FROM Driver_Response",
+                    "updatable": false
+                },
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "6c11a94b-3f4c-41fd-9bd4-310a6dfbb795",
+                    "rows": [
+                        {
+                            "0": "Driver_Route",
+                            "1": 0,
+                            "2": "PRIMARY",
+                            "3": 1,
+                            "4": "respondent_id",
+                            "5": "A",
+                            "6": 17,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Driver_Route",
+                            "1": 0,
+                            "2": "PRIMARY",
+                            "3": 2,
+                            "4": "route_id",
+                            "5": "A",
+                            "6": 20,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Driver_Route",
+                            "1": 1,
+                            "2": "route_id",
+                            "3": 1,
+                            "4": "route_id",
+                            "5": "A",
+                            "6": 10,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Table",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Non_unique",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Key_name",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Seq_in_index",
+                            "field": "3",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Column_name",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Collation",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Cardinality",
+                            "field": "6",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Sub_part",
+                            "field": "7",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Packed",
+                            "field": "8",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Null",
+                            "field": "9",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_type",
+                            "field": "10",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Comment",
+                            "field": "11",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_comment",
+                            "field": "12",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Visible",
+                            "field": "13",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Expression",
+                            "field": "14",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 2.107ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 4,
+                    "sql": "\n\nSHOW INDEX FROM Driver_Route",
+                    "updatable": false
+                },
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "37b9a8af-5b92-43bc-99ba-8d12d12f7587",
+                    "rows": [
+                        {
+                            "0": "Delay_Factor",
+                            "1": 0,
+                            "2": "PRIMARY",
+                            "3": 1,
+                            "4": "factor_id",
+                            "5": "A",
+                            "6": 19,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Delay_Factor",
+                            "1": 0,
+                            "2": "factor_type",
+                            "3": 1,
+                            "4": "factor_type",
+                            "5": "A",
+                            "6": 3,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Delay_Factor",
+                            "1": 0,
+                            "2": "factor_type",
+                            "3": 2,
+                            "4": "factor_name",
+                            "5": "A",
+                            "6": 19,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Delay_Factor",
+                            "1": 0,
+                            "2": "factor_id",
+                            "3": 1,
+                            "4": "factor_id",
+                            "5": "A",
+                            "6": 19,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Delay_Factor",
+                            "1": 0,
+                            "2": "factor_id",
+                            "3": 2,
+                            "4": "factor_type",
+                            "5": "A",
+                            "6": 19,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Table",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Non_unique",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Key_name",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Seq_in_index",
+                            "field": "3",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Column_name",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Collation",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Cardinality",
+                            "field": "6",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Sub_part",
+                            "field": "7",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Packed",
+                            "field": "8",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Null",
+                            "field": "9",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_type",
+                            "field": "10",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Comment",
+                            "field": "11",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_comment",
+                            "field": "12",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Visible",
+                            "field": "13",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Expression",
+                            "field": "14",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 5 records retrieved in 1.753ms"
+                    },
+                    "totalRowCount": 5,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 5,
+                    "sql": "\n\nSHOW INDEX FROM Delay_Factor",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 107,
+                "end": 117,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "6e0db31b-2b79-45d7-ff3f-975b3e321fd5"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 217
+                        },
+                        "contentStart": 46,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 217,
+                            "length": 3
+                        },
+                        "contentStart": 216,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "6e0db31b-2b79-45d7-ff3f-975b3e321fd5",
+                    "rows": [
+                        {
+                            "0": "-> Filter: (passenger_response.late_frequency = 'Often')  (cost=0.875 rows=1.25)\n    -> Index lookup on Passenger_Response using route_id (route_id = (select #2))  (cost=0.875 rows=5)\n"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "EXPLAIN",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 1 record retrieved in 1.676ms"
+                    },
+                    "totalRowCount": 1,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- examine query performance before indexing \nEXPLAIN\nSELECT *\nFROM Passenger_Response\nWHERE late_frequency = 'Often'\n  AND route_id = (\n      SELECT route_id\n      FROM Bus_Route\n      WHERE route_number = '850'\n  )",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 118,
+                "end": 119,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "d957922e-d045-4281-a96b-1036688c1b86",
+                            "content": "OK, 0 records retrieved in 33.898ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 92
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 120,
+                "end": 129,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "6f941154-2582-42f9-db65-d8d3e06ef0f9"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 212
+                        },
+                        "contentStart": 41,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "6f941154-2582-42f9-db65-d8d3e06ef0f9",
+                    "rows": [
+                        {
+                            "0": "-> Index lookup on Passenger_Response using idx_passenger_route_frequency (route_id = (select #2), late_frequency = 'Often'), with index condition: (passenger_response.late_frequency = 'Often')  (cost=0.35 rows=1)\n"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "EXPLAIN",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 1 record retrieved in 0.799ms"
+                    },
+                    "totalRowCount": 1,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- examining performance after indexing \nEXPLAIN\nSELECT *\nFROM Passenger_Response\nWHERE late_frequency = 'Often'\n  AND route_id = (\n      SELECT route_id\n      FROM Bus_Route\n      WHERE route_number = '850'\n  )",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 130,
+                "end": 130,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "0270f0e8-98a0-4dbd-b797-b20aa89de293"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 35
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "0270f0e8-98a0-4dbd-b797-b20aa89de293",
+                    "rows": [
+                        {
+                            "0": "Passenger_Response",
+                            "1": 0,
+                            "2": "PRIMARY",
+                            "3": 1,
+                            "4": "response_id",
+                            "5": "A",
+                            "6": 30,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Passenger_Response",
+                            "1": 0,
+                            "2": "respondent_id",
+                            "3": 1,
+                            "4": "respondent_id",
+                            "5": "A",
+                            "6": 30,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Passenger_Response",
+                            "1": 1,
+                            "2": "idx_passenger_route_frequency",
+                            "3": 1,
+                            "4": "route_id",
+                            "5": "A",
+                            "6": 18,
+                            "7": null,
+                            "8": null,
+                            "9": "YES",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "Passenger_Response",
+                            "1": 1,
+                            "2": "idx_passenger_route_frequency",
+                            "3": 2,
+                            "4": "late_frequency",
+                            "5": "A",
+                            "6": 22,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Table",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Non_unique",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Key_name",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Seq_in_index",
+                            "field": "3",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Column_name",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Collation",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Cardinality",
+                            "field": "6",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Sub_part",
+                            "field": "7",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Packed",
+                            "field": "8",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Null",
+                            "field": "9",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_type",
+                            "field": "10",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Comment",
+                            "field": "11",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_comment",
+                            "field": "12",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Visible",
+                            "field": "13",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Expression",
+                            "field": "14",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 4 records retrieved in 3.392ms"
+                    },
+                    "totalRowCount": 4,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SHOW INDEX FROM Passenger_Response",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 131,
+                "end": 131,
+                "language": "mysql",
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 0
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        }
+    ]
+}

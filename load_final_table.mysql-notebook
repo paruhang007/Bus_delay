@@ -1,0 +1,2993 @@
+{
+    "type": "MySQLNotebook",
+    "version": "1.0",
+    "caption": "DB Notebook 5",
+    "content": "-- This prevents the same staging record from being imported twice and avoids relying on timestamps alone to identify respondents.\nALTER TABLE Respondent\nADD COLUMN source_staging_id INT,\nADD CONSTRAINT uq_respondent_source\nUNIQUE (respondent_type, source_staging_id);\n-- load passanger respondent\nINSERT INTO Respondent (\n    respondent_type,\n    submitted_at,\n    source_staging_id\n)\nSELECT\n    'Passenger',\n    STR_TO_DATE(submitted_at_text, '%d/%m/%Y %H:%i:%s'),\n    staging_id\nFROM Passenger_Staging;\n-- load driver respondents \nINSERT INTO Respondent (\n    respondent_type,\n    submitted_at,\n    source_staging_id\n)\nSELECT\n    'Driver',\n    STR_TO_DATE(submitted_at_text, '%d/%m/%Y %H:%i:%s'),\n    staging_id\nFROM Driver_Staging;\nSELECT * FROM Respondent;\nSELECT respondent_type, COUNT(*) AS total\nFROM Respondent\nGROUP BY respondent_type;\n-- prepare and load bus route \nSELECT DISTINCT route_answer\nFROM Passenger_Staging;\n\nSELECT DISTINCT routes_answer\nFROM Driver_Staging;\nCREATE TABLE Route_Mapping (\n    original_answer VARCHAR(255) NOT NULL,\n    route_number VARCHAR(30) NOT NULL,\n    PRIMARY KEY (original_answer, route_number)\n);\n\nINSERT INTO Route_Mapping (original_answer, route_number)\nSELECT route_answer, UPPER(route_answer)\nFROM (\n    SELECT TRIM(route_answer) AS route_answer\n    FROM Passenger_Staging\n\n    UNION\n\n    SELECT TRIM(routes_answer)\n    FROM Driver_Staging\n) AS combined_routes\n/* some rout start with alphabet at first so using a flexible condition */\nWHERE route_answer REGEXP '^[A-Za-z]*[0-9]+[A-Za-z]*$' \nAND NOT EXISTS (\n    SELECT 1\n    FROM Route_Mapping rm\n    WHERE rm.original_answer = combined_routes.route_answer\n      AND rm.route_number = UPPER(combined_routes.route_answer)\n);\nselect * from route_mapping\n-- inserting the rows with multiple route so not to misss unique routes\nINSERT INTO Route_Mapping\n(original_answer, route_number)\nVALUES\n('850, 33', '850'),\n('850, 33', '33'),\n('30, 33, 34A', '30'),\n('30, 33, 34A', '33'),\n('30, 33, 34A', '34A')\nON DUPLICATE KEY UPDATE\nroute_number = Route_Mapping.route_number;\n-- check for any unmapped route \nSELECT route_answer\nFROM (\n    SELECT TRIM(route_answer) AS route_answer\n    FROM Passenger_Staging\n\n    UNION\n\n    SELECT TRIM(routes_answer)\n    FROM Driver_Staging\n) AS combined_routes\n\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM Route_Mapping rm\n    WHERE rm.original_answer = combined_routes.route_answer\n);\nselect * from route_mapping\nINSERT INTO Bus_Route (route_number)\nSELECT DISTINCT rm.route_number\nFROM Route_Mapping rm\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM Bus_Route br\n    WHERE br.route_number = rm.route_number\n);\nSELECT * FROM Route_Mapping\nORDER BY original_answer;\nSELECT * FROM Bus_Route\nORDER BY route_number;\n-- load pasanger response\nINSERT INTO Passenger_Response (\n    respondent_id,\n    route_id,\n    late_frequency,\n    usual_delay,\n    early_departure_observed,\n    missed_service_experienced\n)\nSELECT\n    r.respondent_id,\n    br.route_id,\n    TRIM(ps.late_frequency),\n    TRIM(ps.usual_delay),\n    TRIM(ps.early_departure),\n    TRIM(ps.missed_service)\n\nFROM Passenger_Staging ps\n\nJOIN Respondent r\n    ON r.source_staging_id = ps.staging_id\n    AND r.respondent_type = 'Passenger'\n\nLEFT JOIN (\n    SELECT original_answer, MIN(route_number) AS route_number\n    FROM Route_Mapping\n    GROUP BY original_answer\n    HAVING COUNT(*) = 1\n) rm\n    ON TRIM(ps.route_answer) = rm.original_answer\n\nLEFT JOIN Bus_Route br\n    ON rm.route_number = br.route_number;\nSELECT * FROM Passenger_Response;\n--  checking driver answers if they match with factor lookup table  \nSELECT\n    ds.staging_id,\n    ds.main_delay_factor,\n    ds.early_departure_factor,\n    ds.cancellation_reason\n\nFROM Driver_Staging ds\n\nLEFT JOIN Delay_Factor df1\n    ON TRIM(ds.main_delay_factor) = df1.factor_name\n    AND df1.factor_type = 'Delay'\n\nLEFT JOIN Delay_Factor df2\n    ON TRIM(ds.early_departure_factor) = df2.factor_name\n    AND df2.factor_type = 'Early departure'\n\nLEFT JOIN Delay_Factor df3\n    ON TRIM(ds.cancellation_reason) = df3.factor_name\n    AND df3.factor_type = 'Cancellation'\n\nWHERE df1.factor_id IS NULL\n   OR df2.factor_id IS NULL\n   OR df3.factor_id IS NULL\n   OR REPLACE(TRIM(ds.traffic_disruption), '–', '-')\n      NOT IN (\n          'Before 07:00',\n          '07:00-09:59',\n          '10:00-14:59',\n          '15:00-18:59',\n          '19:00 or later',\n          'No consistent time'\n      )\n   OR ds.traffic_disruption IS NULL;\n-- insert the driver response \nINSERT INTO Driver_Response (\n    respondent_id,\n    traffic_disruption_time,\n    main_delay_factor_id,\n    early_departure_factor_id,\n    cancellation_reason_id\n)\nSELECT\n    r.respondent_id,\n\n    REPLACE(TRIM(ds.traffic_disruption), '–', '-'),\n\n    df1.factor_id,\n    df2.factor_id,\n    df3.factor_id\n\nFROM Driver_Staging ds\n\nJOIN Respondent r\n    ON r.source_staging_id = ds.staging_id\n    AND r.respondent_type = 'Driver'\n\nJOIN Delay_Factor df1\n    ON TRIM(ds.main_delay_factor) = df1.factor_name\n    AND df1.factor_type = 'Delay'\n\nJOIN Delay_Factor df2\n    ON TRIM(ds.early_departure_factor) = df2.factor_name\n    AND df2.factor_type = 'Early departure'\n\nJOIN Delay_Factor df3\n    ON TRIM(ds.cancellation_reason) = df3.factor_name\n    AND df3.factor_type = 'Cancellation';\nSELECT * FROM Driver_Response;\n-- load driver route \nINSERT INTO Driver_Route (\n    respondent_id,\n    route_id\n)\nSELECT DISTINCT\n    r.respondent_id,\n    br.route_id\n\nFROM Driver_Staging ds\n\nJOIN Respondent r\n    ON r.source_staging_id = ds.staging_id\n    AND r.respondent_type = 'Driver'\n\nJOIN Route_Mapping rm\n    ON TRIM(ds.routes_answer) = rm.original_answer\n\nJOIN Bus_Route br\n    ON rm.route_number = br.route_number;\n-- verify route relationship \nSELECT\n    dr.respondent_id,\n    br.route_number\nFROM Driver_Route dr\nJOIN Bus_Route br\n    ON dr.route_id = br.route_id\nORDER BY dr.respondent_id;\n-- final validation \nSELECT 'Respondent' AS table_name, COUNT(*) AS total\nFROM Respondent\n\nUNION ALL\n\nSELECT 'Bus_Route', COUNT(*)\nFROM Bus_Route\n\nUNION ALL\n\nSELECT 'Passenger_Response', COUNT(*)\nFROM Passenger_Response\n\nUNION ALL\n\nSELECT 'Driver_Response', COUNT(*)\nFROM Driver_Response\n\nUNION ALL\n\nSELECT 'Driver_Route', COUNT(*)\nFROM Driver_Route\n\nUNION ALL\n\nSELECT 'Delay_Factor', COUNT(*)\nFROM Delay_Factor;\nSELECT r.*\nFROM Respondent r\nLEFT JOIN Passenger_Response pr\n    ON r.respondent_id = pr.respondent_id\nLEFT JOIN Driver_Response dr\n    ON r.respondent_id = dr.respondent_id\nWHERE pr.response_id IS NULL\n  AND dr.response_id IS NULL;\n",
+    "options": {
+        "tabSize": 4,
+        "insertSpaces": true,
+        "indentSize": 4,
+        "defaultEOL": "LF",
+        "trimAutoWhitespace": true
+    },
+    "viewState": {
+        "cursorState": [
+            {
+                "inSelectionMode": false,
+                "selectionStart": {
+                    "lineNumber": 272,
+                    "column": 1
+                },
+                "position": {
+                    "lineNumber": 272,
+                    "column": 1
+                }
+            }
+        ],
+        "viewState": {
+            "scrollLeft": 0,
+            "firstPosition": {
+                "lineNumber": 257,
+                "column": 1
+            },
+            "firstPositionDeltaTop": -7
+        },
+        "contributionsState": {
+            "editor.contrib.folding": {},
+            "editor.contrib.wordHighlighter": false
+        }
+    },
+    "contexts": [
+        {
+            "state": {
+                "start": 1,
+                "end": 5,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "95cd974f-d162-43b8-9bd2-7c8d297b3867",
+                            "content": "OK, 0 records retrieved in 34.656ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 268
+                        },
+                        "contentStart": 131,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 6,
+                "end": 16,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "cd3e9e5b-f736-43fd-c2d5-35f3e7db8a1e",
+                            "content": "OK, 30 rows affected in 2.26ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 236
+                        },
+                        "contentStart": 29,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 17,
+                "end": 27,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "521bb699-fcd4-4b23-d9fe-1c9362039d15",
+                            "content": "OK, 17 rows affected in 2.259ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 229
+                        },
+                        "contentStart": 28,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 28,
+                "end": 28,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "b021bbb4-d13d-4eb8-bc8a-207c924ea6a8"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 25
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "b021bbb4-d13d-4eb8-bc8a-207c924ea6a8",
+                    "rows": [
+                        {
+                            "0": 1,
+                            "1": "Passenger",
+                            "2": "2026-11-24 11:25:34",
+                            "3": 1
+                        },
+                        {
+                            "0": 2,
+                            "1": "Passenger",
+                            "2": "2026-11-24 11:26:13",
+                            "3": 2
+                        },
+                        {
+                            "0": 3,
+                            "1": "Passenger",
+                            "2": "2026-11-24 11:26:29",
+                            "3": 3
+                        },
+                        {
+                            "0": 4,
+                            "1": "Passenger",
+                            "2": "2026-11-24 11:26:54",
+                            "3": 4
+                        },
+                        {
+                            "0": 5,
+                            "1": "Passenger",
+                            "2": "2026-11-24 11:29:11",
+                            "3": 5
+                        },
+                        {
+                            "0": 6,
+                            "1": "Passenger",
+                            "2": "2026-11-24 11:30:07",
+                            "3": 6
+                        },
+                        {
+                            "0": 7,
+                            "1": "Passenger",
+                            "2": "2026-11-24 11:32:02",
+                            "3": 7
+                        },
+                        {
+                            "0": 8,
+                            "1": "Passenger",
+                            "2": "2026-11-24 11:38:06",
+                            "3": 8
+                        },
+                        {
+                            "0": 9,
+                            "1": "Passenger",
+                            "2": "2026-11-24 11:38:47",
+                            "3": 9
+                        },
+                        {
+                            "0": 10,
+                            "1": "Passenger",
+                            "2": "2026-11-24 11:42:21",
+                            "3": 10
+                        },
+                        {
+                            "0": 11,
+                            "1": "Passenger",
+                            "2": "2026-11-24 11:49:50",
+                            "3": 11
+                        },
+                        {
+                            "0": 12,
+                            "1": "Passenger",
+                            "2": "2026-11-26 11:58:01",
+                            "3": 12
+                        },
+                        {
+                            "0": 13,
+                            "1": "Passenger",
+                            "2": "2026-11-26 11:58:32",
+                            "3": 13
+                        },
+                        {
+                            "0": 14,
+                            "1": "Passenger",
+                            "2": "2026-11-26 11:58:58",
+                            "3": 14
+                        },
+                        {
+                            "0": 15,
+                            "1": "Passenger",
+                            "2": "2026-11-26 12:01:21",
+                            "3": 15
+                        },
+                        {
+                            "0": 16,
+                            "1": "Passenger",
+                            "2": "2026-11-26 15:11:33",
+                            "3": 16
+                        },
+                        {
+                            "0": 17,
+                            "1": "Passenger",
+                            "2": "2026-11-26 17:04:28",
+                            "3": 17
+                        },
+                        {
+                            "0": 18,
+                            "1": "Passenger",
+                            "2": "2026-11-26 17:15:07",
+                            "3": 18
+                        },
+                        {
+                            "0": 19,
+                            "1": "Passenger",
+                            "2": "2026-11-26 18:22:01",
+                            "3": 19
+                        },
+                        {
+                            "0": 20,
+                            "1": "Passenger",
+                            "2": "2026-11-26 18:37:21",
+                            "3": 20
+                        },
+                        {
+                            "0": 21,
+                            "1": "Passenger",
+                            "2": "2026-11-26 18:42:30",
+                            "3": 21
+                        },
+                        {
+                            "0": 22,
+                            "1": "Passenger",
+                            "2": "2026-11-26 18:56:19",
+                            "3": 22
+                        },
+                        {
+                            "0": 23,
+                            "1": "Passenger",
+                            "2": "2026-11-26 18:57:58",
+                            "3": 23
+                        },
+                        {
+                            "0": 24,
+                            "1": "Passenger",
+                            "2": "2026-11-26 19:02:48",
+                            "3": 24
+                        },
+                        {
+                            "0": 25,
+                            "1": "Passenger",
+                            "2": "2026-11-26 19:15:25",
+                            "3": 25
+                        },
+                        {
+                            "0": 26,
+                            "1": "Passenger",
+                            "2": "2026-11-26 19:18:43",
+                            "3": 26
+                        },
+                        {
+                            "0": 27,
+                            "1": "Passenger",
+                            "2": "2026-11-26 19:18:59",
+                            "3": 27
+                        },
+                        {
+                            "0": 28,
+                            "1": "Passenger",
+                            "2": "2026-11-26 19:20:28",
+                            "3": 28
+                        },
+                        {
+                            "0": 29,
+                            "1": "Passenger",
+                            "2": "2026-11-26 19:21:05",
+                            "3": 29
+                        },
+                        {
+                            "0": 30,
+                            "1": "Passenger",
+                            "2": "2026-11-26 19:30:33",
+                            "3": 30
+                        },
+                        {
+                            "0": 32,
+                            "1": "Driver",
+                            "2": "2026-11-26 12:09:10",
+                            "3": 1
+                        },
+                        {
+                            "0": 33,
+                            "1": "Driver",
+                            "2": "2026-11-26 14:26:53",
+                            "3": 2
+                        },
+                        {
+                            "0": 34,
+                            "1": "Driver",
+                            "2": "2026-11-26 14:59:47",
+                            "3": 3
+                        },
+                        {
+                            "0": 35,
+                            "1": "Driver",
+                            "2": "2026-11-26 15:10:58",
+                            "3": 4
+                        },
+                        {
+                            "0": 36,
+                            "1": "Driver",
+                            "2": "2026-11-26 17:12:51",
+                            "3": 5
+                        },
+                        {
+                            "0": 37,
+                            "1": "Driver",
+                            "2": "2026-11-26 17:25:51",
+                            "3": 6
+                        },
+                        {
+                            "0": 38,
+                            "1": "Driver",
+                            "2": "2026-11-26 17:30:20",
+                            "3": 7
+                        },
+                        {
+                            "0": 39,
+                            "1": "Driver",
+                            "2": "2026-11-26 17:37:34",
+                            "3": 8
+                        },
+                        {
+                            "0": 40,
+                            "1": "Driver",
+                            "2": "2026-11-26 18:28:09",
+                            "3": 9
+                        },
+                        {
+                            "0": 41,
+                            "1": "Driver",
+                            "2": "2026-11-26 18:34:16",
+                            "3": 10
+                        },
+                        {
+                            "0": 42,
+                            "1": "Driver",
+                            "2": "2026-11-26 18:36:36",
+                            "3": 11
+                        },
+                        {
+                            "0": 43,
+                            "1": "Driver",
+                            "2": "2026-11-26 18:36:40",
+                            "3": 12
+                        },
+                        {
+                            "0": 44,
+                            "1": "Driver",
+                            "2": "2026-11-26 18:41:04",
+                            "3": 13
+                        },
+                        {
+                            "0": 45,
+                            "1": "Driver",
+                            "2": "2026-11-26 18:42:18",
+                            "3": 14
+                        },
+                        {
+                            "0": 46,
+                            "1": "Driver",
+                            "2": "2026-11-26 18:50:50",
+                            "3": 15
+                        },
+                        {
+                            "0": 47,
+                            "1": "Driver",
+                            "2": "2026-11-26 19:05:25",
+                            "3": 16
+                        },
+                        {
+                            "0": 48,
+                            "1": "Driver",
+                            "2": "2026-11-26 19:25:31",
+                            "3": 17
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "respondent_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": true
+                        },
+                        {
+                            "title": "respondent_type",
+                            "field": "1",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "submitted_at",
+                            "field": "2",
+                            "dataType": {
+                                "type": 26,
+                                "dateTimePrecision": 8,
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "source_staging_id",
+                            "field": "3",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 47 records retrieved in 0.519ms"
+                    },
+                    "totalRowCount": 47,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT * FROM Respondent",
+                    "updatable": true,
+                    "fullTableName": "Respondent"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 29,
+                "end": 31,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "1b753630-9edf-4cd4-a384-e6eca7bc78f5"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 83
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "1b753630-9edf-4cd4-a384-e6eca7bc78f5",
+                    "rows": [
+                        {
+                            "0": "Passenger",
+                            "1": 30
+                        },
+                        {
+                            "0": "Driver",
+                            "1": 17
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "respondent_type",
+                            "field": "0",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 2 records retrieved in 1.417ms"
+                    },
+                    "totalRowCount": 2,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT respondent_type, COUNT(*) AS total\nFROM Respondent\nGROUP BY respondent_type",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 32,
+                "end": 37,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "3714e7ad-1c9f-487d-bfbe-bf4b23c31578",
+                        "15e91a09-c9b3-420d-b3fa-9411dd8ab2a4"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 2,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 83
+                        },
+                        "contentStart": 31,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 83,
+                            "length": 52
+                        },
+                        "contentStart": 85,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "3714e7ad-1c9f-487d-bfbe-bf4b23c31578",
+                    "rows": [
+                        {
+                            "0": "40"
+                        },
+                        {
+                            "0": "222"
+                        },
+                        {
+                            "0": "102"
+                        },
+                        {
+                            "0": "103"
+                        },
+                        {
+                            "0": "422"
+                        },
+                        {
+                            "0": "30"
+                        },
+                        {
+                            "0": "850"
+                        },
+                        {
+                            "0": "158"
+                        },
+                        {
+                            "0": "32"
+                        },
+                        {
+                            "0": "115"
+                        },
+                        {
+                            "0": "34A"
+                        },
+                        {
+                            "0": "37"
+                        },
+                        {
+                            "0": "A3 "
+                        },
+                        {
+                            "0": "36"
+                        },
+                        {
+                            "0": "41"
+                        },
+                        {
+                            "0": "1"
+                        },
+                        {
+                            "0": "33"
+                        },
+                        {
+                            "0": "1A"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "route_answer",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 18 records retrieved in 2.488ms"
+                    },
+                    "totalRowCount": 18,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- prepare and load bus route \nSELECT DISTINCT route_answer\nFROM Passenger_Staging",
+                    "updatable": false,
+                    "fullTableName": ""
+                },
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "15e91a09-c9b3-420d-b3fa-9411dd8ab2a4",
+                    "rows": [
+                        {
+                            "0": "850, 33"
+                        },
+                        {
+                            "0": "34A"
+                        },
+                        {
+                            "0": "222"
+                        },
+                        {
+                            "0": "30, 33, 34A"
+                        },
+                        {
+                            "0": "130"
+                        },
+                        {
+                            "0": "850"
+                        },
+                        {
+                            "0": "32"
+                        },
+                        {
+                            "0": "33"
+                        },
+                        {
+                            "0": "41"
+                        },
+                        {
+                            "0": "36"
+                        },
+                        {
+                            "0": "30"
+                        },
+                        {
+                            "0": "X74"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "routes_answer",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 12 records retrieved in 0.668ms"
+                    },
+                    "totalRowCount": 12,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 1,
+                    "sql": "\n\nSELECT DISTINCT routes_answer\nFROM Driver_Staging",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 38,
+                "end": 43,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 0,
+                            "index": 0,
+                            "content": "MySQL Error (1050): Table 'route_mapping' already exists",
+                            "language": "ansi"
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": ""
+                    }
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 161
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 161,
+                            "length": 1
+                        },
+                        "contentStart": 160,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 44,
+                "end": 62,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "a5fdbe75-e85b-4c11-ec54-4fc1bdde0eb5",
+                            "content": "OK, 0 records retrieved in 1.14ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 580
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 63,
+                "end": 63,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "58372c4a-d36e-43b3-d03d-7294142f329f"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 27
+                        },
+                        "contentStart": 0,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "58372c4a-d36e-43b3-d03d-7294142f329f",
+                    "rows": [
+                        {
+                            "0": "1",
+                            "1": "1"
+                        },
+                        {
+                            "0": "102",
+                            "1": "102"
+                        },
+                        {
+                            "0": "103",
+                            "1": "103"
+                        },
+                        {
+                            "0": "115",
+                            "1": "115"
+                        },
+                        {
+                            "0": "130",
+                            "1": "130"
+                        },
+                        {
+                            "0": "158",
+                            "1": "158"
+                        },
+                        {
+                            "0": "1A",
+                            "1": "1A"
+                        },
+                        {
+                            "0": "222",
+                            "1": "222"
+                        },
+                        {
+                            "0": "30",
+                            "1": "30"
+                        },
+                        {
+                            "0": "32",
+                            "1": "32"
+                        },
+                        {
+                            "0": "33",
+                            "1": "33"
+                        },
+                        {
+                            "0": "34A",
+                            "1": "34A"
+                        },
+                        {
+                            "0": "36",
+                            "1": "36"
+                        },
+                        {
+                            "0": "37",
+                            "1": "37"
+                        },
+                        {
+                            "0": "40",
+                            "1": "40"
+                        },
+                        {
+                            "0": "41",
+                            "1": "41"
+                        },
+                        {
+                            "0": "422",
+                            "1": "422"
+                        },
+                        {
+                            "0": "850",
+                            "1": "850"
+                        },
+                        {
+                            "0": "A3",
+                            "1": "A3"
+                        },
+                        {
+                            "0": "X74",
+                            "1": "X74"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "original_answer",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "route_number",
+                            "field": "1",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 20 records retrieved in 0.371ms"
+                    },
+                    "totalRowCount": 20,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "select * from route_mapping",
+                    "updatable": true,
+                    "fullTableName": "route_mapping"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 64,
+                "end": 74,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "82db9988-42ba-4cca-80ec-b76a410b0961",
+                            "content": "OK, 5 rows affected in 1.222ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 311
+                        },
+                        "contentStart": 72,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 75,
+                "end": 91,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": []
+                },
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 342
+                        },
+                        "contentStart": 33,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 92,
+                "end": 92,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "0c3ae00d-ec95-4fb1-d771-23cacdf2ce56"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 27
+                        },
+                        "contentStart": 0,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "0c3ae00d-ec95-4fb1-d771-23cacdf2ce56",
+                    "rows": [
+                        {
+                            "0": "1",
+                            "1": "1"
+                        },
+                        {
+                            "0": "102",
+                            "1": "102"
+                        },
+                        {
+                            "0": "103",
+                            "1": "103"
+                        },
+                        {
+                            "0": "115",
+                            "1": "115"
+                        },
+                        {
+                            "0": "130",
+                            "1": "130"
+                        },
+                        {
+                            "0": "158",
+                            "1": "158"
+                        },
+                        {
+                            "0": "1A",
+                            "1": "1A"
+                        },
+                        {
+                            "0": "222",
+                            "1": "222"
+                        },
+                        {
+                            "0": "30",
+                            "1": "30"
+                        },
+                        {
+                            "0": "30, 33, 34A",
+                            "1": "30"
+                        },
+                        {
+                            "0": "30, 33, 34A",
+                            "1": "33"
+                        },
+                        {
+                            "0": "30, 33, 34A",
+                            "1": "34A"
+                        },
+                        {
+                            "0": "32",
+                            "1": "32"
+                        },
+                        {
+                            "0": "33",
+                            "1": "33"
+                        },
+                        {
+                            "0": "34A",
+                            "1": "34A"
+                        },
+                        {
+                            "0": "36",
+                            "1": "36"
+                        },
+                        {
+                            "0": "37",
+                            "1": "37"
+                        },
+                        {
+                            "0": "40",
+                            "1": "40"
+                        },
+                        {
+                            "0": "41",
+                            "1": "41"
+                        },
+                        {
+                            "0": "422",
+                            "1": "422"
+                        },
+                        {
+                            "0": "850",
+                            "1": "850"
+                        },
+                        {
+                            "0": "850, 33",
+                            "1": "33"
+                        },
+                        {
+                            "0": "850, 33",
+                            "1": "850"
+                        },
+                        {
+                            "0": "A3",
+                            "1": "A3"
+                        },
+                        {
+                            "0": "X74",
+                            "1": "X74"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "original_answer",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "route_number",
+                            "field": "1",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 25 records retrieved in 0.472ms"
+                    },
+                    "totalRowCount": 25,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "select * from route_mapping",
+                    "updatable": true,
+                    "fullTableName": "route_mapping"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 93,
+                "end": 100,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "d8933ea0-5f2a-4cac-fa21-b38f053a50e2",
+                            "content": "OK, 20 rows affected in 2.348ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 191
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 101,
+                "end": 102,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "3ceeb3f7-7758-48cd-9259-8a028e487b3f"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 53
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "3ceeb3f7-7758-48cd-9259-8a028e487b3f",
+                    "rows": [
+                        {
+                            "0": "1",
+                            "1": "1"
+                        },
+                        {
+                            "0": "102",
+                            "1": "102"
+                        },
+                        {
+                            "0": "103",
+                            "1": "103"
+                        },
+                        {
+                            "0": "115",
+                            "1": "115"
+                        },
+                        {
+                            "0": "130",
+                            "1": "130"
+                        },
+                        {
+                            "0": "158",
+                            "1": "158"
+                        },
+                        {
+                            "0": "1A",
+                            "1": "1A"
+                        },
+                        {
+                            "0": "222",
+                            "1": "222"
+                        },
+                        {
+                            "0": "30",
+                            "1": "30"
+                        },
+                        {
+                            "0": "30, 33, 34A",
+                            "1": "30"
+                        },
+                        {
+                            "0": "30, 33, 34A",
+                            "1": "33"
+                        },
+                        {
+                            "0": "30, 33, 34A",
+                            "1": "34A"
+                        },
+                        {
+                            "0": "32",
+                            "1": "32"
+                        },
+                        {
+                            "0": "33",
+                            "1": "33"
+                        },
+                        {
+                            "0": "34A",
+                            "1": "34A"
+                        },
+                        {
+                            "0": "36",
+                            "1": "36"
+                        },
+                        {
+                            "0": "37",
+                            "1": "37"
+                        },
+                        {
+                            "0": "40",
+                            "1": "40"
+                        },
+                        {
+                            "0": "41",
+                            "1": "41"
+                        },
+                        {
+                            "0": "422",
+                            "1": "422"
+                        },
+                        {
+                            "0": "850",
+                            "1": "850"
+                        },
+                        {
+                            "0": "850, 33",
+                            "1": "33"
+                        },
+                        {
+                            "0": "850, 33",
+                            "1": "850"
+                        },
+                        {
+                            "0": "A3",
+                            "1": "A3"
+                        },
+                        {
+                            "0": "X74",
+                            "1": "X74"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "original_answer",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "route_number",
+                            "field": "1",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 25 records retrieved in 0.348ms"
+                    },
+                    "totalRowCount": 25,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT * FROM Route_Mapping\nORDER BY original_answer",
+                    "updatable": true,
+                    "fullTableName": "Route_Mapping"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 103,
+                "end": 104,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "d74c9af8-26e6-4f33-9429-827ae695757f"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 46
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "d74c9af8-26e6-4f33-9429-827ae695757f",
+                    "rows": [
+                        {
+                            "0": 1,
+                            "1": "1"
+                        },
+                        {
+                            "0": 2,
+                            "1": "102"
+                        },
+                        {
+                            "0": 3,
+                            "1": "103"
+                        },
+                        {
+                            "0": 4,
+                            "1": "115"
+                        },
+                        {
+                            "0": 5,
+                            "1": "130"
+                        },
+                        {
+                            "0": 6,
+                            "1": "158"
+                        },
+                        {
+                            "0": 7,
+                            "1": "1A"
+                        },
+                        {
+                            "0": 8,
+                            "1": "222"
+                        },
+                        {
+                            "0": 9,
+                            "1": "30"
+                        },
+                        {
+                            "0": 12,
+                            "1": "32"
+                        },
+                        {
+                            "0": 10,
+                            "1": "33"
+                        },
+                        {
+                            "0": 11,
+                            "1": "34A"
+                        },
+                        {
+                            "0": 13,
+                            "1": "36"
+                        },
+                        {
+                            "0": 14,
+                            "1": "37"
+                        },
+                        {
+                            "0": 15,
+                            "1": "40"
+                        },
+                        {
+                            "0": 16,
+                            "1": "41"
+                        },
+                        {
+                            "0": 17,
+                            "1": "422"
+                        },
+                        {
+                            "0": 18,
+                            "1": "850"
+                        },
+                        {
+                            "0": 19,
+                            "1": "A3"
+                        },
+                        {
+                            "0": 20,
+                            "1": "X74"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "route_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": true
+                        },
+                        {
+                            "title": "route_number",
+                            "field": "1",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 20 records retrieved in 0.581ms"
+                    },
+                    "totalRowCount": 20,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT * FROM Bus_Route\nORDER BY route_number",
+                    "updatable": true,
+                    "fullTableName": "Bus_Route"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 105,
+                "end": 137,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 0,
+                            "index": 0,
+                            "content": "MySQL Error (1062): Duplicate entry '1' for key 'passenger_response.respondent_id'",
+                            "language": "ansi"
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": ""
+                    }
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 750
+                        },
+                        "contentStart": 26,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 138,
+                "end": 138,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "01c1ecbd-aca6-47f9-a2f7-7daf8592518a"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 33
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "01c1ecbd-aca6-47f9-a2f7-7daf8592518a",
+                    "rows": [
+                        {
+                            "0": 1,
+                            "1": 1,
+                            "2": 15,
+                            "3": "Often",
+                            "4": "11-15 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 2,
+                            "1": 2,
+                            "2": 8,
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 3,
+                            "1": 3,
+                            "2": 2,
+                            "3": "Often",
+                            "4": "1-5 minutes",
+                            "5": "Unsure",
+                            "6": "No"
+                        },
+                        {
+                            "0": 4,
+                            "1": 4,
+                            "2": 3,
+                            "3": "Very often",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "No"
+                        },
+                        {
+                            "0": 5,
+                            "1": 5,
+                            "2": 17,
+                            "3": "Often",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 6,
+                            "1": 6,
+                            "2": 9,
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "Unsure",
+                            "6": "No"
+                        },
+                        {
+                            "0": 7,
+                            "1": 7,
+                            "2": 18,
+                            "3": "Sometimes",
+                            "4": "11-15 minutes",
+                            "5": "No",
+                            "6": "Unsure"
+                        },
+                        {
+                            "0": 8,
+                            "1": 8,
+                            "2": 18,
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 9,
+                            "1": 9,
+                            "2": 6,
+                            "3": "Sometimes",
+                            "4": "11-15 minutes",
+                            "5": "No",
+                            "6": "Unsure"
+                        },
+                        {
+                            "0": 10,
+                            "1": 10,
+                            "2": 12,
+                            "3": "Sometimes",
+                            "4": "11-15 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 11,
+                            "1": 11,
+                            "2": 4,
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 12,
+                            "1": 12,
+                            "2": 18,
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 13,
+                            "1": 13,
+                            "2": 18,
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 14,
+                            "1": 14,
+                            "2": 18,
+                            "3": "Sometimes",
+                            "4": "11-15 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 15,
+                            "1": 15,
+                            "2": 11,
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "No"
+                        },
+                        {
+                            "0": 16,
+                            "1": 16,
+                            "2": 11,
+                            "3": "Never",
+                            "4": "unsure or no delay observed",
+                            "5": "No",
+                            "6": "No"
+                        },
+                        {
+                            "0": 17,
+                            "1": 17,
+                            "2": 14,
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "No"
+                        },
+                        {
+                            "0": 18,
+                            "1": 18,
+                            "2": 19,
+                            "3": "Often",
+                            "4": "6-10 minutes",
+                            "5": "Yes",
+                            "6": "No"
+                        },
+                        {
+                            "0": 19,
+                            "1": 19,
+                            "2": 13,
+                            "3": "Very often",
+                            "4": "16-20 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 20,
+                            "1": 20,
+                            "2": 9,
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 21,
+                            "1": 21,
+                            "2": 16,
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 22,
+                            "1": 22,
+                            "2": 1,
+                            "3": "Often",
+                            "4": "6-10 minutes",
+                            "5": "Yes",
+                            "6": "No"
+                        },
+                        {
+                            "0": 23,
+                            "1": 23,
+                            "2": 10,
+                            "3": "Often",
+                            "4": "11-15 minutes",
+                            "5": "Yes",
+                            "6": "No"
+                        },
+                        {
+                            "0": 24,
+                            "1": 24,
+                            "2": 10,
+                            "3": "Often",
+                            "4": "11-15 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 25,
+                            "1": 25,
+                            "2": 7,
+                            "3": "Often",
+                            "4": "6-10 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 26,
+                            "1": 26,
+                            "2": 9,
+                            "3": "Often",
+                            "4": "16-20 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 27,
+                            "1": 27,
+                            "2": 9,
+                            "3": "Often",
+                            "4": "16-20 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 28,
+                            "1": 28,
+                            "2": 14,
+                            "3": "Often",
+                            "4": "16-20 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 29,
+                            "1": 29,
+                            "2": 14,
+                            "3": "Often",
+                            "4": "16-20 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 30,
+                            "1": 30,
+                            "2": 16,
+                            "3": "Often",
+                            "4": "6-10 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "response_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": true
+                        },
+                        {
+                            "title": "respondent_id",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "route_id",
+                            "field": "2",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "late_frequency",
+                            "field": "3",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "usual_delay",
+                            "field": "4",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "early_departure_observed",
+                            "field": "5",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "missed_service_experienced",
+                            "field": "6",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 30 records retrieved in 0.354ms"
+                    },
+                    "totalRowCount": 30,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT * FROM Passenger_Response",
+                    "updatable": true,
+                    "fullTableName": "Passenger_Response"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 139,
+                "end": 172,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "b93892e2-d68e-4a07-816f-dbc3e2ba2a5f"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 926
+                        },
+                        "contentStart": 69,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "b93892e2-d68e-4a07-816f-dbc3e2ba2a5f",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "*",
+                            "field": "0",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 1.672ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "--  checking driver answers if they match with factor lookup table  \nSELECT\n    ds.staging_id,\n    ds.main_delay_factor,\n    ds.early_departure_factor,\n    ds.cancellation_reason\n\nFROM Driver_Staging ds\n\nLEFT JOIN Delay_Factor df1\n    ON TRIM(ds.main_delay_factor) = df1.factor_name\n    AND df1.factor_type = 'Delay'\n\nLEFT JOIN Delay_Factor df2\n    ON TRIM(ds.early_departure_factor) = df2.factor_name\n    AND df2.factor_type = 'Early departure'\n\nLEFT JOIN Delay_Factor df3\n    ON TRIM(ds.cancellation_reason) = df3.factor_name\n    AND df3.factor_type = 'Cancellation'\n\nWHERE df1.factor_id IS NULL\n   OR df2.factor_id IS NULL\n   OR df3.factor_id IS NULL\n   OR REPLACE(TRIM(ds.traffic_disruption), '–', '-')\n      NOT IN (\n          'Before 07:00',\n          '07:00-09:59',\n          '10:00-14:59',\n          '15:00-18:59',\n          '19:00 or later',\n          'No consistent time'\n      )\n   OR ds.traffic_disruption IS NULL",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 173,
+                "end": 206,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "b588a330-e7dc-4e19-91da-3bc844f41177",
+                            "content": "OK, 17 rows affected in 6.939ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 807
+                        },
+                        "contentStart": 31,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 207,
+                "end": 207,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "b5848af0-8d98-476f-919d-0e7c40149ca9"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 30
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "b5848af0-8d98-476f-919d-0e7c40149ca9",
+                    "rows": [
+                        {
+                            "0": 1,
+                            "1": 32,
+                            "2": "07:00-09:59",
+                            "3": 1,
+                            "4": "Delay",
+                            "5": 8,
+                            "6": "Early departure",
+                            "7": 15,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 2,
+                            "1": 33,
+                            "2": "07:00-09:59",
+                            "3": 1,
+                            "4": "Delay",
+                            "5": 8,
+                            "6": "Early departure",
+                            "7": 19,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 3,
+                            "1": 34,
+                            "2": "07:00-09:59",
+                            "3": 1,
+                            "4": "Delay",
+                            "5": 8,
+                            "6": "Early departure",
+                            "7": 15,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 4,
+                            "1": 35,
+                            "2": "07:00-09:59",
+                            "3": 1,
+                            "4": "Delay",
+                            "5": 8,
+                            "6": "Early departure",
+                            "7": 18,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 5,
+                            "1": 36,
+                            "2": "No consistent time",
+                            "3": 2,
+                            "4": "Delay",
+                            "5": 13,
+                            "6": "Early departure",
+                            "7": 17,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 6,
+                            "1": 37,
+                            "2": "15:00-18:59",
+                            "3": 5,
+                            "4": "Delay",
+                            "5": 8,
+                            "6": "Early departure",
+                            "7": 16,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 7,
+                            "1": 38,
+                            "2": "15:00-18:59",
+                            "3": 1,
+                            "4": "Delay",
+                            "5": 12,
+                            "6": "Early departure",
+                            "7": 19,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 8,
+                            "1": 39,
+                            "2": "07:00-09:59",
+                            "3": 1,
+                            "4": "Delay",
+                            "5": 10,
+                            "6": "Early departure",
+                            "7": 15,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 9,
+                            "1": 40,
+                            "2": "15:00-18:59",
+                            "3": 1,
+                            "4": "Delay",
+                            "5": 8,
+                            "6": "Early departure",
+                            "7": 18,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 10,
+                            "1": 41,
+                            "2": "15:00-18:59",
+                            "3": 3,
+                            "4": "Delay",
+                            "5": 11,
+                            "6": "Early departure",
+                            "7": 15,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 11,
+                            "1": 42,
+                            "2": "No consistent time",
+                            "3": 5,
+                            "4": "Delay",
+                            "5": 8,
+                            "6": "Early departure",
+                            "7": 17,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 12,
+                            "1": 43,
+                            "2": "15:00-18:59",
+                            "3": 3,
+                            "4": "Delay",
+                            "5": 11,
+                            "6": "Early departure",
+                            "7": 16,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 13,
+                            "1": 44,
+                            "2": "07:00-09:59",
+                            "3": 3,
+                            "4": "Delay",
+                            "5": 8,
+                            "6": "Early departure",
+                            "7": 15,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 14,
+                            "1": 45,
+                            "2": "15:00-18:59",
+                            "3": 2,
+                            "4": "Delay",
+                            "5": 10,
+                            "6": "Early departure",
+                            "7": 17,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 15,
+                            "1": 46,
+                            "2": "07:00-09:59",
+                            "3": 3,
+                            "4": "Delay",
+                            "5": 13,
+                            "6": "Early departure",
+                            "7": 15,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 16,
+                            "1": 47,
+                            "2": "15:00-18:59",
+                            "3": 2,
+                            "4": "Delay",
+                            "5": 8,
+                            "6": "Early departure",
+                            "7": 19,
+                            "8": "Cancellation"
+                        },
+                        {
+                            "0": 17,
+                            "1": 48,
+                            "2": "07:00-09:59",
+                            "3": 1,
+                            "4": "Delay",
+                            "5": 8,
+                            "6": "Early departure",
+                            "7": 15,
+                            "8": "Cancellation"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "response_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": true
+                        },
+                        {
+                            "title": "respondent_id",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "traffic_disruption_time",
+                            "field": "2",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "main_delay_factor_id",
+                            "field": "3",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "main_delay_factor_type",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false,
+                            "default": "Delay"
+                        },
+                        {
+                            "title": "early_departure_factor_id",
+                            "field": "5",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "early_departure_factor_type",
+                            "field": "6",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false,
+                            "default": "Early departure"
+                        },
+                        {
+                            "title": "cancellation_reason_id",
+                            "field": "7",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "cancellation_reason_type",
+                            "field": "8",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false,
+                            "default": "Cancellation"
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 17 records retrieved in 0.521ms"
+                    },
+                    "totalRowCount": 17,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT * FROM Driver_Response",
+                    "updatable": true,
+                    "fullTableName": "Driver_Response"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 208,
+                "end": 227,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "14bf75da-9fab-4244-cb56-5a3abef815b8",
+                            "content": "OK, 20 rows affected in 4.093ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 393
+                        },
+                        "contentStart": 22,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 228,
+                "end": 235,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "1ccfb69e-2b64-49b7-f6b5-e504cb933389"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 177
+                        },
+                        "contentStart": 30,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "1ccfb69e-2b64-49b7-f6b5-e504cb933389",
+                    "rows": [
+                        {
+                            "0": 32,
+                            "1": "33"
+                        },
+                        {
+                            "0": 32,
+                            "1": "850"
+                        },
+                        {
+                            "0": 33,
+                            "1": "34A"
+                        },
+                        {
+                            "0": 34,
+                            "1": "222"
+                        },
+                        {
+                            "0": 35,
+                            "1": "30"
+                        },
+                        {
+                            "0": 35,
+                            "1": "33"
+                        },
+                        {
+                            "0": 35,
+                            "1": "34A"
+                        },
+                        {
+                            "0": 36,
+                            "1": "130"
+                        },
+                        {
+                            "0": 37,
+                            "1": "850"
+                        },
+                        {
+                            "0": 38,
+                            "1": "32"
+                        },
+                        {
+                            "0": 39,
+                            "1": "33"
+                        },
+                        {
+                            "0": 40,
+                            "1": "41"
+                        },
+                        {
+                            "0": 41,
+                            "1": "33"
+                        },
+                        {
+                            "0": 42,
+                            "1": "33"
+                        },
+                        {
+                            "0": 43,
+                            "1": "222"
+                        },
+                        {
+                            "0": 44,
+                            "1": "850"
+                        },
+                        {
+                            "0": 45,
+                            "1": "32"
+                        },
+                        {
+                            "0": 46,
+                            "1": "36"
+                        },
+                        {
+                            "0": 47,
+                            "1": "30"
+                        },
+                        {
+                            "0": 48,
+                            "1": "X74"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "respondent_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "route_number",
+                            "field": "1",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 20 records retrieved in 0.68ms"
+                    },
+                    "totalRowCount": 20,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- verify route relationship \nSELECT\n    dr.respondent_id,\n    br.route_number\nFROM Driver_Route dr\nJOIN Bus_Route br\n    ON dr.route_id = br.route_id\nORDER BY dr.respondent_id",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 236,
+                "end": 263,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "ac50fb2f-d8a6-43a2-9235-bb120ccc3490"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 412
+                        },
+                        "contentStart": 21,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "ac50fb2f-d8a6-43a2-9235-bb120ccc3490",
+                    "rows": [
+                        {
+                            "0": "Respondent",
+                            "1": 47
+                        },
+                        {
+                            "0": "Bus_Route",
+                            "1": 20
+                        },
+                        {
+                            "0": "Passenger_Response",
+                            "1": 30
+                        },
+                        {
+                            "0": "Driver_Response",
+                            "1": 17
+                        },
+                        {
+                            "0": "Driver_Route",
+                            "1": 20
+                        },
+                        {
+                            "0": "Delay_Factor",
+                            "1": 19
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "table_name",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 6 records retrieved in 0.919ms"
+                    },
+                    "totalRowCount": 6,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- final validation \nSELECT 'Respondent' AS table_name, COUNT(*) AS total\nFROM Respondent\n\nUNION ALL\n\nSELECT 'Bus_Route', COUNT(*)\nFROM Bus_Route\n\nUNION ALL\n\nSELECT 'Passenger_Response', COUNT(*)\nFROM Passenger_Response\n\nUNION ALL\n\nSELECT 'Driver_Response', COUNT(*)\nFROM Driver_Response\n\nUNION ALL\n\nSELECT 'Driver_Route', COUNT(*)\nFROM Driver_Route\n\nUNION ALL\n\nSELECT 'Delay_Factor', COUNT(*)\nFROM Delay_Factor",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 264,
+                "end": 271,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "33ce5180-d7c5-4350-ffbb-132aea796ac0"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 232
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "33ce5180-d7c5-4350-ffbb-132aea796ac0",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "*",
+                            "field": "0",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 0.777ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT r.*\nFROM Respondent r\nLEFT JOIN Passenger_Response pr\n    ON r.respondent_id = pr.respondent_id\nLEFT JOIN Driver_Response dr\n    ON r.respondent_id = dr.respondent_id\nWHERE pr.response_id IS NULL\n  AND dr.response_id IS NULL",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 272,
+                "end": 272,
+                "language": "mysql",
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 0
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        }
+    ]
+}

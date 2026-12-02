@@ -1,0 +1,1176 @@
+{
+    "type": "MySQLNotebook",
+    "version": "1.0",
+    "caption": "DB Notebook 3",
+    "content": "-- checking record counts\nUSE bus_delay_research;\n\nSELECT 'Respondent' AS table_name, COUNT(*) AS total\nFROM Respondent\n\nUNION ALL\n\nSELECT 'Passenger_Response', COUNT(*)\nFROM Passenger_Response\n\nUNION ALL\n\nSELECT 'Driver_Response', COUNT(*)\nFROM Driver_Response;\n-- passanger data analysis \nSELECT\n    late_frequency,\n    COUNT(*) AS total_passengers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Passenger_Response), 2\n    ) AS percentage\nFROM Passenger_Response\nGROUP BY late_frequency\nORDER BY total_passengers DESC;\n-- usual duration of bus delays \nSELECT\n    usual_delay,\n    COUNT(*) AS total_passengers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Passenger_Response), 2\n    ) AS percentage\nFROM Passenger_Response\nGROUP BY usual_delay\nORDER BY total_passengers DESC;\n-- how many passanger experience early departure \nSELECT\n    early_departure_observed,\n    COUNT(*) AS total_passengers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Passenger_Response), 2\n    ) AS percentage\nFROM Passenger_Response\nGROUP BY early_departure_observed;\n-- passanger experienced missed servive (cancelled service)\nSELECT\n    missed_service_experienced,\n    COUNT(*) AS total_passengers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Passenger_Response), 2\n    ) AS percentage\nFROM Passenger_Response\nGROUP BY missed_service_experienced;\n-- main reported causes of bus delays\nSELECT\n    df.factor_name AS delay_factor,\n    COUNT(*) AS total_drivers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Driver_Response), 2\n    ) AS percentage\nFROM Driver_Response dr\nJOIN Delay_Factor df\n    ON dr.main_delay_factor_id = df.factor_id\nWHERE df.factor_type = 'Delay'\nGROUP BY df.factor_id, df.factor_name\nORDER BY total_drivers DESC;\n-- When is traffic disruption greatest\nSELECT\n    traffic_disruption_time,\n    COUNT(*) AS total_drivers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Driver_Response), 2\n    ) AS percentage\nFROM Driver_Response\nGROUP BY traffic_disruption_time\nORDER BY total_drivers DESC;\n-- factors contributing to early departure \nSELECT\n    df.factor_name AS early_departure_factor,\n    COUNT(*) AS total_drivers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Driver_Response), 2\n    ) AS percentage\nFROM Driver_Response dr\nJOIN Delay_Factor df\n    ON dr.early_departure_factor_id = df.factor_id\nWHERE df.factor_type = 'Early departure'\nGROUP BY df.factor_id, df.factor_name\nORDER BY total_drivers DESC;\n-- reported reason for service cancellation \nSELECT\n    df.factor_name AS cancellation_reason,\n    COUNT(*) AS total_drivers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Driver_Response), 2\n    ) AS percentage\nFROM Driver_Response dr\nJOIN Delay_Factor df\n    ON dr.cancellation_reason_id = df.factor_id\nWHERE df.factor_type = 'Cancellation'\nGROUP BY df.factor_id, df.factor_name\nORDER BY total_drivers DESC;\n\n",
+    "options": {
+        "tabSize": 4,
+        "insertSpaces": true,
+        "indentSize": 4,
+        "defaultEOL": "LF",
+        "trimAutoWhitespace": true
+    },
+    "viewState": {
+        "cursorState": [
+            {
+                "inSelectionMode": false,
+                "selectionStart": {
+                    "lineNumber": 112,
+                    "column": 1
+                },
+                "position": {
+                    "lineNumber": 112,
+                    "column": 1
+                }
+            }
+        ],
+        "viewState": {
+            "scrollLeft": 0,
+            "firstPosition": {
+                "lineNumber": 97,
+                "column": 1
+            },
+            "firstPositionDeltaTop": 345
+        },
+        "contributionsState": {
+            "editor.contrib.folding": {},
+            "editor.contrib.wordHighlighter": false
+        }
+    },
+    "contexts": [
+        {
+            "state": {
+                "start": 1,
+                "end": 15,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "c5677ea0-4390-480c-a3fa-7abecdf7cf5e",
+                        "83115b3b-57c8-4af8-e3ca-3d4e1093d5a6"
+                    ]
+                },
+                "currentHeight": 151,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 49
+                        },
+                        "contentStart": 26,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 49,
+                            "length": 213
+                        },
+                        "contentStart": 51,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "c5677ea0-4390-480c-a3fa-7abecdf7cf5e",
+                    "rows": [
+                        {
+                            "0": "Respondent",
+                            "1": 47
+                        },
+                        {
+                            "0": "Passenger_Response",
+                            "1": 30
+                        },
+                        {
+                            "0": "Driver_Response",
+                            "1": 17
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "table_name",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 1.345ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 1,
+                    "sql": "\n\nSELECT 'Respondent' AS table_name, COUNT(*) AS total\nFROM Respondent\n\nUNION ALL\n\nSELECT 'Passenger_Response', COUNT(*)\nFROM Passenger_Response\n\nUNION ALL\n\nSELECT 'Driver_Response', COUNT(*)\nFROM Driver_Response",
+                    "updatable": false,
+                    "fullTableName": ""
+                },
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "83115b3b-57c8-4af8-e3ca-3d4e1093d5a6",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "*",
+                            "field": "0",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 1.225ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- checking record counts\nUSE bus_delay_research",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 16,
+                "end": 26,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "a921dd3e-71f2-4c3f-f5d6-6066da7fcb35"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 279
+                        },
+                        "contentStart": 28,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "a921dd3e-71f2-4c3f-f5d6-6066da7fcb35",
+                    "rows": [
+                        {
+                            "0": "Sometimes",
+                            "1": 14,
+                            "2": "46.67"
+                        },
+                        {
+                            "0": "Often",
+                            "1": 13,
+                            "2": "43.33"
+                        },
+                        {
+                            "0": "Very often",
+                            "1": 2,
+                            "2": "6.67"
+                        },
+                        {
+                            "0": "Never",
+                            "1": 1,
+                            "2": "3.33"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "late_frequency",
+                            "field": "0",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_passengers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "percentage",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 4 records retrieved in 2.462ms"
+                    },
+                    "totalRowCount": 4,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- passanger data analysis \nSELECT\n    late_frequency,\n    COUNT(*) AS total_passengers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Passenger_Response), 2\n    ) AS percentage\nFROM Passenger_Response\nGROUP BY late_frequency\nORDER BY total_passengers DESC",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 27,
+                "end": 37,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "04ccb62f-dcc7-4082-da11-4389801a688b"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 278
+                        },
+                        "contentStart": 33,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "04ccb62f-dcc7-4082-da11-4389801a688b",
+                    "rows": [
+                        {
+                            "0": "1-5 minutes",
+                            "1": 13,
+                            "2": "43.33"
+                        },
+                        {
+                            "0": "11-15 minutes",
+                            "1": 7,
+                            "2": "23.33"
+                        },
+                        {
+                            "0": "16-20 minutes",
+                            "1": 5,
+                            "2": "16.67"
+                        },
+                        {
+                            "0": "6-10 minutes",
+                            "1": 4,
+                            "2": "13.33"
+                        },
+                        {
+                            "0": "unsure or no delay observed",
+                            "1": 1,
+                            "2": "3.33"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "usual_delay",
+                            "field": "0",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_passengers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "percentage",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 5 records retrieved in 0.793ms"
+                    },
+                    "totalRowCount": 5,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- usual duration of bus delays \nSELECT\n    usual_delay,\n    COUNT(*) AS total_passengers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Passenger_Response), 2\n    ) AS percentage\nFROM Passenger_Response\nGROUP BY usual_delay\nORDER BY total_passengers DESC",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 38,
+                "end": 47,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "0aa99c18-7c4a-4a82-9a4e-504e7a0cc6c9"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 290
+                        },
+                        "contentStart": 50,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "0aa99c18-7c4a-4a82-9a4e-504e7a0cc6c9",
+                    "rows": [
+                        {
+                            "0": "Yes",
+                            "1": 13,
+                            "2": "43.33"
+                        },
+                        {
+                            "0": "Unsure",
+                            "1": 2,
+                            "2": "6.67"
+                        },
+                        {
+                            "0": "No",
+                            "1": 15,
+                            "2": "50.00"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "early_departure_observed",
+                            "field": "0",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_passengers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "percentage",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 1.223ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- how many passanger experience early departure \nSELECT\n    early_departure_observed,\n    COUNT(*) AS total_passengers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Passenger_Response), 2\n    ) AS percentage\nFROM Passenger_Response\nGROUP BY early_departure_observed",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 48,
+                "end": 57,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "684911c1-bb43-4158-8815-4ffa14ea39b3"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 304
+                        },
+                        "contentStart": 60,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "684911c1-bb43-4158-8815-4ffa14ea39b3",
+                    "rows": [
+                        {
+                            "0": "Yes",
+                            "1": 19,
+                            "2": "63.33"
+                        },
+                        {
+                            "0": "No",
+                            "1": 9,
+                            "2": "30.00"
+                        },
+                        {
+                            "0": "Unsure",
+                            "1": 2,
+                            "2": "6.67"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "missed_service_experienced",
+                            "field": "0",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_passengers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "percentage",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 7.102ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- passanger experienced missed servive \nSELECT\n    missed_service_experienced,\n    COUNT(*) AS total_passengers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Passenger_Response), 2\n    ) AS percentage\nFROM Passenger_Response\nGROUP BY missed_service_experienced",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 58,
+                "end": 71,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "6abdd2d2-95db-4c85-cc31-54b3c0fa7814"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 408
+                        },
+                        "contentStart": 38,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "6abdd2d2-95db-4c85-cc31-54b3c0fa7814",
+                    "rows": [
+                        {
+                            "0": "Traffic congestion",
+                            "1": 8,
+                            "2": "47.06"
+                        },
+                        {
+                            "0": "Boarding or alighting delays",
+                            "1": 4,
+                            "2": "23.53"
+                        },
+                        {
+                            "0": "Roadworks or diversions",
+                            "1": 3,
+                            "2": "17.65"
+                        },
+                        {
+                            "0": "Vehicle issues",
+                            "1": 2,
+                            "2": "11.76"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "delay_factor",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_drivers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "percentage",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 4 records retrieved in 1.193ms"
+                    },
+                    "totalRowCount": 4,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- main reported causes of bus delays\nSELECT\n    df.factor_name AS delay_factor,\n    COUNT(*) AS total_drivers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Driver_Response), 2\n    ) AS percentage\nFROM Driver_Response dr\nJOIN Delay_Factor df\n    ON dr.main_delay_factor_id = df.factor_id\nWHERE df.factor_type = 'Delay'\nGROUP BY df.factor_id, df.factor_name\nORDER BY total_drivers DESC",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 72,
+                "end": 82,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "37907d4e-e2a2-4cac-dee9-4951dc235c30"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 296
+                        },
+                        "contentStart": 39,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "37907d4e-e2a2-4cac-dee9-4951dc235c30",
+                    "rows": [
+                        {
+                            "0": "07:00-09:59",
+                            "1": 8,
+                            "2": "47.06"
+                        },
+                        {
+                            "0": "15:00-18:59",
+                            "1": 7,
+                            "2": "41.18"
+                        },
+                        {
+                            "0": "No consistent time",
+                            "1": 2,
+                            "2": "11.76"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "traffic_disruption_time",
+                            "field": "0",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_drivers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "percentage",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 1.218ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- When is traffic disruption greatest\nSELECT\n    traffic_disruption_time,\n    COUNT(*) AS total_drivers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Driver_Response), 2\n    ) AS percentage\nFROM Driver_Response\nGROUP BY traffic_disruption_time\nORDER BY total_drivers DESC",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 83,
+                "end": 96,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "806f2b15-319b-405a-e1da-ebc6fcd012a4"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 439
+                        },
+                        "contentStart": 44,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "806f2b15-319b-405a-e1da-ebc6fcd012a4",
+                    "rows": [
+                        {
+                            "0": "Lighter traffic than expected",
+                            "1": 10,
+                            "2": "58.82"
+                        },
+                        {
+                            "0": "No early departure observed",
+                            "1": 2,
+                            "2": "11.76"
+                        },
+                        {
+                            "0": "Timetable allows more travel time than needed",
+                            "1": 2,
+                            "2": "11.76"
+                        },
+                        {
+                            "0": "Timing information issues",
+                            "1": 2,
+                            "2": "11.76"
+                        },
+                        {
+                            "0": "Unsure",
+                            "1": 1,
+                            "2": "5.88"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "early_departure_factor",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_drivers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "percentage",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 5 records retrieved in 1.303ms"
+                    },
+                    "totalRowCount": 5,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- factors contributing to early departure \nSELECT\n    df.factor_name AS early_departure_factor,\n    COUNT(*) AS total_drivers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Driver_Response), 2\n    ) AS percentage\nFROM Driver_Response dr\nJOIN Delay_Factor df\n    ON dr.early_departure_factor_id = df.factor_id\nWHERE df.factor_type = 'Early departure'\nGROUP BY df.factor_id, df.factor_name\nORDER BY total_drivers DESC",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 97,
+                "end": 111,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "7ba2e2a9-bf2f-408e-e405-89aa33cf62ef"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 431
+                        },
+                        "contentStart": 45,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 431,
+                            "length": 1
+                        },
+                        "contentStart": 430,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "7ba2e2a9-bf2f-408e-e405-89aa33cf62ef",
+                    "rows": [
+                        {
+                            "0": "Vehicle breakdown or unavailability",
+                            "1": 7,
+                            "2": "41.18"
+                        },
+                        {
+                            "0": "No cancellations observed",
+                            "1": 3,
+                            "2": "17.65"
+                        },
+                        {
+                            "0": "Road closure or major traffic incident",
+                            "1": 3,
+                            "2": "17.65"
+                        },
+                        {
+                            "0": "Severe weather",
+                            "1": 2,
+                            "2": "11.76"
+                        },
+                        {
+                            "0": "Unsure",
+                            "1": 2,
+                            "2": "11.76"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "cancellation_reason",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_drivers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "percentage",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 5 records retrieved in 0.953ms"
+                    },
+                    "totalRowCount": 5,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- reported reason for service cancellation \nSELECT\n    df.factor_name AS cancellation_reason,\n    COUNT(*) AS total_drivers,\n    ROUND(\n        COUNT(*) * 100.0 /\n        (SELECT COUNT(*) FROM Driver_Response), 2\n    ) AS percentage\nFROM Driver_Response dr\nJOIN Delay_Factor df\n    ON dr.cancellation_reason_id = df.factor_id\nWHERE df.factor_type = 'Cancellation'\nGROUP BY df.factor_id, df.factor_name\nORDER BY total_drivers DESC",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 112,
+                "end": 112,
+                "language": "mysql",
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 0
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        }
+    ]
+}

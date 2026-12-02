@@ -1,0 +1,2483 @@
+{
+    "type": "MySQLNotebook",
+    "version": "1.0",
+    "caption": "DB Notebook 1",
+    "content": "\\about\nUSE bus_delay_research;\n\nSELECT 'Passenger' AS survey_type, COUNT(*) AS total\nFROM Passenger_Staging\n\nUNION ALL\n\nSELECT 'Driver', COUNT(*)\nFROM Driver_Staging;\nSELECT * FROM Passenger_Staging;\nSELECT * FROM Driver_Staging;\nSELECT *\nFROM Passenger_Staging\nWHERE NULLIF(TRIM(submitted_at_text), '') IS NULL\n   OR NULLIF(TRIM(route_answer), '') IS NULL\n   OR NULLIF(TRIM(late_frequency), '') IS NULL\n   OR NULLIF(TRIM(usual_delay), '') IS NULL\n   OR NULLIF(TRIM(early_departure), '') IS NULL\n   OR NULLIF(TRIM(missed_service), '') IS NULL;\nSELECT *\nFROM Passenger_Staging\nWHERE NULLIF(TRIM(submitted_at_text), '') IS NULL\n   OR NULLIF(TRIM(route_answer), '') IS NULL\n   OR NULLIF(TRIM(late_frequency), '') IS NULL\n   OR NULLIF(TRIM(usual_delay), '') IS NULL\n   OR NULLIF(TRIM(early_departure), '') IS NULL\n   OR NULLIF(TRIM(missed_service), '') IS NULL;\nSELECT DISTINCT route_answer\nFROM Passenger_Staging\nORDER BY route_answer;\n\nSELECT DISTINCT routes_answer\nFROM Driver_Staging;\nSELECT usual_delay, COUNT(*) AS total\nFROM Passenger_Staging\nGROUP BY usual_delay;\nSELECT\n    staging_id,\n\n    STR_TO_DATE(\n        submitted_at_text,\n        '%d/%m/%Y %H:%i:%s'\n    ) AS submitted_at,\n\n    UPPER(TRIM(route_answer)) AS route_answer,\n\n    TRIM(late_frequency) AS late_frequency,\n    TRIM(early_departure) AS early_departure,\n    TRIM(missed_service) AS missed_service\n\nFROM Passenger_Staging;\nSELECT\n    staging_id,\n\n    STR_TO_DATE(\n        submitted_at_text,\n        '%d/%m/%Y %H:%i:%s'\n    ) AS submitted_at,\n\n    UPPER(TRIM(routes_answer)) AS routes_answer,\n\n    REPLACE(\n        TRIM(traffic_disruption), '–', '-'\n    ) AS traffic_disruption,\n\n    TRIM(main_delay_factor) AS main_delay_factor,\n    TRIM(early_departure_factor) AS early_departure_factor,\n    TRIM(cancellation_reason) AS cancellation_reason\n\nFROM Driver_Staging;\n",
+    "options": {
+        "tabSize": 4,
+        "insertSpaces": true,
+        "indentSize": 4,
+        "defaultEOL": "LF",
+        "trimAutoWhitespace": true
+    },
+    "viewState": {
+        "cursorState": [
+            {
+                "inSelectionMode": false,
+                "selectionStart": {
+                    "lineNumber": 71,
+                    "column": 21
+                },
+                "position": {
+                    "lineNumber": 71,
+                    "column": 21
+                }
+            }
+        ],
+        "viewState": {
+            "scrollLeft": 0,
+            "firstPosition": {
+                "lineNumber": 46,
+                "column": 1
+            },
+            "firstPositionDeltaTop": -5
+        },
+        "contributionsState": {
+            "editor.contrib.folding": {},
+            "editor.contrib.wordHighlighter": false
+        }
+    },
+    "contexts": [
+        {
+            "state": {
+                "start": 1,
+                "end": 1,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "content": "Welcome to the DB Notebook.\n\nUse DB Notebooks to explore MySQL data with executable SQL, JavaScript, and TypeScript code blocks.\n\n* Press Cmd+Enter to execute or re-execute the selected code block.\n* Use Up and Down keys to move between code blocks.\n* Use Cmd+Up and Cmd+Down to navigate through the command history.\n\n* Execute \\sql to switch to SQL, \\js to JavaScript and \\ts to TypeScript mode.\n* Execute \\help or \\? for help;",
+                            "language": "ansi"
+                        }
+                    ]
+                },
+                "currentHeight": 198,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 6
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 2,
+                "end": 10,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "3301fbdb-a065-4f66-ba84-d1b94d0ef1bb",
+                        "b1a1f80d-a51c-4e49-99f0-bcff0c7b2230"
+                    ]
+                },
+                "currentHeight": 129,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 23
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 23,
+                            "length": 136
+                        },
+                        "contentStart": 25,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "d0764ff9-b944-412c-94c3-dcfe31814c19",
+                    "resultId": "3301fbdb-a065-4f66-ba84-d1b94d0ef1bb",
+                    "rows": [
+                        {
+                            "0": "Passenger",
+                            "1": 30
+                        },
+                        {
+                            "0": "Driver",
+                            "1": 17
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "survey_type",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 2 records retrieved in 1.454ms"
+                    },
+                    "totalRowCount": 2,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 1,
+                    "sql": "\n\nSELECT 'Passenger' AS survey_type, COUNT(*) AS total\nFROM Passenger_Staging\n\nUNION ALL\n\nSELECT 'Driver', COUNT(*)\nFROM Driver_Staging",
+                    "updatable": false,
+                    "fullTableName": ""
+                },
+                {
+                    "tabId": "d0764ff9-b944-412c-94c3-dcfe31814c19",
+                    "resultId": "b1a1f80d-a51c-4e49-99f0-bcff0c7b2230",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "*",
+                            "field": "0",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 0.885ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "USE bus_delay_research",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 11,
+                "end": 11,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "18979327-e2b5-434d-c54f-bc2613b7f878"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 32
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "d0764ff9-b944-412c-94c3-dcfe31814c19",
+                    "resultId": "18979327-e2b5-434d-c54f-bc2613b7f878",
+                    "rows": [
+                        {
+                            "0": 1,
+                            "1": "24/11/2026 11:25:34",
+                            "2": "40",
+                            "3": "Often",
+                            "4": "11-15 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 2,
+                            "1": "24/11/2026 11:26:13",
+                            "2": "222",
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 3,
+                            "1": "24/11/2026 11:26:29",
+                            "2": "102",
+                            "3": "Often",
+                            "4": "1-5 minutes",
+                            "5": "Unsure",
+                            "6": "No"
+                        },
+                        {
+                            "0": 4,
+                            "1": "24/11/2026 11:26:54",
+                            "2": "103",
+                            "3": "Very often",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "No"
+                        },
+                        {
+                            "0": 5,
+                            "1": "24/11/2026 11:29:11",
+                            "2": "422",
+                            "3": "Often",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 6,
+                            "1": "24/11/2026 11:30:07",
+                            "2": "30",
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "Unsure",
+                            "6": "No"
+                        },
+                        {
+                            "0": 7,
+                            "1": "24/11/2026 11:32:02",
+                            "2": "850",
+                            "3": "Sometimes",
+                            "4": "11-15 minutes",
+                            "5": "No",
+                            "6": "Unsure"
+                        },
+                        {
+                            "0": 8,
+                            "1": "24/11/2026 11:38:06",
+                            "2": "850",
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 9,
+                            "1": "24/11/2026 11:38:47",
+                            "2": "158",
+                            "3": "Sometimes",
+                            "4": "11-15 minutes",
+                            "5": "No",
+                            "6": "Unsure"
+                        },
+                        {
+                            "0": 10,
+                            "1": "24/11/2026 11:42:21",
+                            "2": "32",
+                            "3": "Sometimes",
+                            "4": "11-15 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 11,
+                            "1": "24/11/2026 11:49:50",
+                            "2": "115",
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 12,
+                            "1": "26/11/2026 11:58:01",
+                            "2": "850",
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 13,
+                            "1": "26/11/2026 11:58:32",
+                            "2": "850",
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 14,
+                            "1": "26/11/2026 11:58:58",
+                            "2": "850",
+                            "3": "Sometimes",
+                            "4": "11-15 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 15,
+                            "1": "26/11/2026 12:01:21",
+                            "2": "34A",
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "No"
+                        },
+                        {
+                            "0": 16,
+                            "1": "26/11/2026 15:11:33",
+                            "2": "34A",
+                            "3": "Never",
+                            "4": "unsure or no delay observed",
+                            "5": "No",
+                            "6": "No"
+                        },
+                        {
+                            "0": 17,
+                            "1": "26/11/2026 17:04:28",
+                            "2": "37",
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "No"
+                        },
+                        {
+                            "0": 18,
+                            "1": "26/11/2026 17:15:07",
+                            "2": "A3 ",
+                            "3": "Often",
+                            "4": "6-10 minutes",
+                            "5": "Yes",
+                            "6": "No"
+                        },
+                        {
+                            "0": 19,
+                            "1": "26/11/2026 18:22:01",
+                            "2": "36",
+                            "3": "Very often",
+                            "4": "16-20 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 20,
+                            "1": "26/11/2026 18:37:21",
+                            "2": "30",
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 21,
+                            "1": "26/11/2026 18:42:30",
+                            "2": "41",
+                            "3": "Sometimes",
+                            "4": "1-5 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 22,
+                            "1": "26/11/2026 18:56:19",
+                            "2": "1",
+                            "3": "Often",
+                            "4": "6-10 minutes",
+                            "5": "Yes",
+                            "6": "No"
+                        },
+                        {
+                            "0": 23,
+                            "1": "26/11/2026 18:57:58",
+                            "2": "33",
+                            "3": "Often",
+                            "4": "11-15 minutes",
+                            "5": "Yes",
+                            "6": "No"
+                        },
+                        {
+                            "0": 24,
+                            "1": "26/11/2026 19:02:48",
+                            "2": "33",
+                            "3": "Often",
+                            "4": "11-15 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 25,
+                            "1": "26/11/2026 19:15:25",
+                            "2": "1A",
+                            "3": "Often",
+                            "4": "6-10 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 26,
+                            "1": "26/11/2026 19:18:43",
+                            "2": "30",
+                            "3": "Often",
+                            "4": "16-20 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 27,
+                            "1": "26/11/2026 19:18:59",
+                            "2": "30",
+                            "3": "Often",
+                            "4": "16-20 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 28,
+                            "1": "26/11/2026 19:20:28",
+                            "2": "37",
+                            "3": "Often",
+                            "4": "16-20 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 29,
+                            "1": "26/11/2026 19:21:05",
+                            "2": "37",
+                            "3": "Often",
+                            "4": "16-20 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        },
+                        {
+                            "0": 30,
+                            "1": "26/11/2026 19:30:33",
+                            "2": "41",
+                            "3": "Often",
+                            "4": "6-10 minutes",
+                            "5": "Yes",
+                            "6": "Yes"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "staging_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": true
+                        },
+                        {
+                            "title": "submitted_at_text",
+                            "field": "1",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "route_answer",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "late_frequency",
+                            "field": "3",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "usual_delay",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "early_departure",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "missed_service",
+                            "field": "6",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 30 records retrieved in 0.371ms"
+                    },
+                    "totalRowCount": 30,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT * FROM Passenger_Staging",
+                    "updatable": true,
+                    "fullTableName": "Passenger_Staging"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 12,
+                "end": 12,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "89a4b9f1-c622-4637-8189-500fab0c162d"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 29
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "d0764ff9-b944-412c-94c3-dcfe31814c19",
+                    "resultId": "89a4b9f1-c622-4637-8189-500fab0c162d",
+                    "rows": [
+                        {
+                            "0": 1,
+                            "1": "26/11/2026 12:09:10",
+                            "2": "850, 33",
+                            "3": "07:00-09:59",
+                            "4": "Traffic congestion",
+                            "5": "Lighter traffic than expected",
+                            "6": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 2,
+                            "1": "26/11/2026 14:26:53",
+                            "2": "34A",
+                            "3": "07:00-09:59",
+                            "4": "Traffic congestion",
+                            "5": "Lighter traffic than expected",
+                            "6": "No cancellations observed"
+                        },
+                        {
+                            "0": 3,
+                            "1": "26/11/2026 14:59:47",
+                            "2": "222",
+                            "3": "07:00-09:59",
+                            "4": "Traffic congestion",
+                            "5": "Lighter traffic than expected",
+                            "6": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 4,
+                            "1": "26/11/2026 15:10:58",
+                            "2": "30, 33, 34A",
+                            "3": "07:00-09:59",
+                            "4": "Traffic congestion",
+                            "5": "Lighter traffic than expected",
+                            "6": "Unsure or no cancellation observed"
+                        },
+                        {
+                            "0": 5,
+                            "1": "26/11/2026 17:12:51",
+                            "2": "130",
+                            "3": "No consistent time",
+                            "4": "Roadworks or diversions",
+                            "5": "No early departure observed",
+                            "6": "Road closure or major traffic incident"
+                        },
+                        {
+                            "0": 6,
+                            "1": "26/11/2026 17:25:51",
+                            "2": "850",
+                            "3": "15:00-18:59",
+                            "4": "Vehicle issues",
+                            "5": "Lighter traffic than expected",
+                            "6": "Severe weather"
+                        },
+                        {
+                            "0": 7,
+                            "1": "26/11/2026 17:30:20",
+                            "2": "32",
+                            "3": "15:00-18:59",
+                            "4": "Traffic congestion",
+                            "5": "Unsure",
+                            "6": "No cancellations observed"
+                        },
+                        {
+                            "0": 8,
+                            "1": "26/11/2026 17:37:34",
+                            "2": "33",
+                            "3": "07:00-09:59",
+                            "4": "Traffic congestion",
+                            "5": "Timetable allows more travel time than needed",
+                            "6": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 9,
+                            "1": "26/11/2026 18:28:09",
+                            "2": "41",
+                            "3": "15:00-18:59",
+                            "4": "Traffic congestion",
+                            "5": "Lighter traffic than expected",
+                            "6": "Unsure"
+                        },
+                        {
+                            "0": 10,
+                            "1": "26/11/2026 18:34:16",
+                            "2": "33",
+                            "3": "15:00-18:59",
+                            "4": "Boarding or alighting delays",
+                            "5": "Timing information issues",
+                            "6": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 11,
+                            "1": "26/11/2026 18:36:36",
+                            "2": "33",
+                            "3": "No consistent time",
+                            "4": "Vehicle issues",
+                            "5": "Lighter traffic than expected",
+                            "6": "Road closure or major traffic incident"
+                        },
+                        {
+                            "0": 12,
+                            "1": "26/11/2026 18:36:40",
+                            "2": "222",
+                            "3": "15:00-8:59",
+                            "4": "Boarding or alighting delays",
+                            "5": "Timing information issues",
+                            "6": "Severe weather"
+                        },
+                        {
+                            "0": 13,
+                            "1": "26/11/2026 18:41:04",
+                            "2": "850",
+                            "3": "07:00-09:59",
+                            "4": "Boarding or alighting delays",
+                            "5": "Lighter traffic than expected",
+                            "6": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 14,
+                            "1": "26/11/2026 18:42:18",
+                            "2": "32",
+                            "3": "15:00-18:59",
+                            "4": "Roadworks or diversions",
+                            "5": "Timetable allows more travel time than needed",
+                            "6": "Road closure or major traffic incident"
+                        },
+                        {
+                            "0": 15,
+                            "1": "26/11/2026 18:50:50",
+                            "2": "36",
+                            "3": "07:00-09:59",
+                            "4": "Boarding or alighting delays",
+                            "5": "No early departure observed",
+                            "6": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 16,
+                            "1": "26/11/2026 19:05:25",
+                            "2": "30",
+                            "3": "15:00-18:59",
+                            "4": "Roadworks or diversions",
+                            "5": "Lighter traffic than expected",
+                            "6": "No cancellations observed"
+                        },
+                        {
+                            "0": 17,
+                            "1": "26/11/2026 19:25:31",
+                            "2": "X74",
+                            "3": "07:00-09:59",
+                            "4": "Traffic congestion",
+                            "5": "Lighter traffic than expected",
+                            "6": "Vehicle breakdown or unavailability"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "staging_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": true
+                        },
+                        {
+                            "title": "submitted_at_text",
+                            "field": "1",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "routes_answer",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "traffic_disruption",
+                            "field": "3",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "main_delay_factor",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "early_departure_factor",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "cancellation_reason",
+                            "field": "6",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 17 records retrieved in 0.425ms"
+                    },
+                    "totalRowCount": 17,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT * FROM Driver_Staging",
+                    "updatable": true,
+                    "fullTableName": "Driver_Staging"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 13,
+                "end": 20,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "eda44482-a8e2-4611-d32c-7ee9eef8abe4"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 313
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "d0764ff9-b944-412c-94c3-dcfe31814c19",
+                    "resultId": "eda44482-a8e2-4611-d32c-7ee9eef8abe4",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "staging_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": true
+                        },
+                        {
+                            "title": "submitted_at_text",
+                            "field": "1",
+                            "dataType": {
+                                "type": 15,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "UNICODE",
+                                    "ASCII"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "One",
+                                "synonyms": [
+                                    "CHAR VARYING",
+                                    "CHARACTER VARYING",
+                                    "VARCHARACTER"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "route_answer",
+                            "field": "2",
+                            "dataType": {
+                                "type": 19,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "late_frequency",
+                            "field": "3",
+                            "dataType": {
+                                "type": 15,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "UNICODE",
+                                    "ASCII"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "One",
+                                "synonyms": [
+                                    "CHAR VARYING",
+                                    "CHARACTER VARYING",
+                                    "VARCHARACTER"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "usual_delay",
+                            "field": "4",
+                            "dataType": {
+                                "type": 15,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "UNICODE",
+                                    "ASCII"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "One",
+                                "synonyms": [
+                                    "CHAR VARYING",
+                                    "CHARACTER VARYING",
+                                    "VARCHARACTER"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "early_departure",
+                            "field": "5",
+                            "dataType": {
+                                "type": 15,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "UNICODE",
+                                    "ASCII"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "One",
+                                "synonyms": [
+                                    "CHAR VARYING",
+                                    "CHARACTER VARYING",
+                                    "VARCHARACTER"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "missed_service",
+                            "field": "6",
+                            "dataType": {
+                                "type": 15,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "UNICODE",
+                                    "ASCII"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "One",
+                                "synonyms": [
+                                    "CHAR VARYING",
+                                    "CHARACTER VARYING",
+                                    "VARCHARACTER"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 0.395ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT *\nFROM Passenger_Staging\nWHERE NULLIF(TRIM(submitted_at_text), '') IS NULL\n   OR NULLIF(TRIM(route_answer), '') IS NULL\n   OR NULLIF(TRIM(late_frequency), '') IS NULL\n   OR NULLIF(TRIM(usual_delay), '') IS NULL\n   OR NULLIF(TRIM(early_departure), '') IS NULL\n   OR NULLIF(TRIM(missed_service), '') IS NULL",
+                    "updatable": true,
+                    "fullTableName": "Passenger_Staging"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 21,
+                "end": 28,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "fff9135d-1786-4a20-ea64-f328a1a5cf46"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 313
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "d0764ff9-b944-412c-94c3-dcfe31814c19",
+                    "resultId": "fff9135d-1786-4a20-ea64-f328a1a5cf46",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "staging_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": true
+                        },
+                        {
+                            "title": "submitted_at_text",
+                            "field": "1",
+                            "dataType": {
+                                "type": 15,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "UNICODE",
+                                    "ASCII"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "One",
+                                "synonyms": [
+                                    "CHAR VARYING",
+                                    "CHARACTER VARYING",
+                                    "VARCHARACTER"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "route_answer",
+                            "field": "2",
+                            "dataType": {
+                                "type": 19,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "late_frequency",
+                            "field": "3",
+                            "dataType": {
+                                "type": 15,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "UNICODE",
+                                    "ASCII"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "One",
+                                "synonyms": [
+                                    "CHAR VARYING",
+                                    "CHARACTER VARYING",
+                                    "VARCHARACTER"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "usual_delay",
+                            "field": "4",
+                            "dataType": {
+                                "type": 15,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "UNICODE",
+                                    "ASCII"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "One",
+                                "synonyms": [
+                                    "CHAR VARYING",
+                                    "CHARACTER VARYING",
+                                    "VARCHARACTER"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "early_departure",
+                            "field": "5",
+                            "dataType": {
+                                "type": 15,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "UNICODE",
+                                    "ASCII"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "One",
+                                "synonyms": [
+                                    "CHAR VARYING",
+                                    "CHARACTER VARYING",
+                                    "VARCHARACTER"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "missed_service",
+                            "field": "6",
+                            "dataType": {
+                                "type": 15,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "UNICODE",
+                                    "ASCII"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "One",
+                                "synonyms": [
+                                    "CHAR VARYING",
+                                    "CHARACTER VARYING",
+                                    "VARCHARACTER"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 0.527ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT *\nFROM Passenger_Staging\nWHERE NULLIF(TRIM(submitted_at_text), '') IS NULL\n   OR NULLIF(TRIM(route_answer), '') IS NULL\n   OR NULLIF(TRIM(late_frequency), '') IS NULL\n   OR NULLIF(TRIM(usual_delay), '') IS NULL\n   OR NULLIF(TRIM(early_departure), '') IS NULL\n   OR NULLIF(TRIM(missed_service), '') IS NULL",
+                    "updatable": true,
+                    "fullTableName": "Passenger_Staging"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 29,
+                "end": 32,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "3cd35560-7578-4fc7-94f1-f1eba10fa764"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 74
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 74,
+                            "length": 1
+                        },
+                        "contentStart": 73,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "d0764ff9-b944-412c-94c3-dcfe31814c19",
+                    "resultId": "3cd35560-7578-4fc7-94f1-f1eba10fa764",
+                    "rows": [
+                        {
+                            "0": "1"
+                        },
+                        {
+                            "0": "102"
+                        },
+                        {
+                            "0": "103"
+                        },
+                        {
+                            "0": "115"
+                        },
+                        {
+                            "0": "158"
+                        },
+                        {
+                            "0": "1A"
+                        },
+                        {
+                            "0": "222"
+                        },
+                        {
+                            "0": "30"
+                        },
+                        {
+                            "0": "32"
+                        },
+                        {
+                            "0": "33"
+                        },
+                        {
+                            "0": "34A"
+                        },
+                        {
+                            "0": "36"
+                        },
+                        {
+                            "0": "37"
+                        },
+                        {
+                            "0": "40"
+                        },
+                        {
+                            "0": "41"
+                        },
+                        {
+                            "0": "422"
+                        },
+                        {
+                            "0": "850"
+                        },
+                        {
+                            "0": "A3 "
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "route_answer",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 18 records retrieved in 0.732ms"
+                    },
+                    "totalRowCount": 18,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT DISTINCT route_answer\nFROM Passenger_Staging\nORDER BY route_answer",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 33,
+                "end": 34,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "17c061f6-8975-42a3-9d8c-e0272e0efc6f"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 50
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "d0764ff9-b944-412c-94c3-dcfe31814c19",
+                    "resultId": "17c061f6-8975-42a3-9d8c-e0272e0efc6f",
+                    "rows": [
+                        {
+                            "0": "850, 33"
+                        },
+                        {
+                            "0": "34A"
+                        },
+                        {
+                            "0": "222"
+                        },
+                        {
+                            "0": "30, 33, 34A"
+                        },
+                        {
+                            "0": "130"
+                        },
+                        {
+                            "0": "850"
+                        },
+                        {
+                            "0": "32"
+                        },
+                        {
+                            "0": "33"
+                        },
+                        {
+                            "0": "41"
+                        },
+                        {
+                            "0": "36"
+                        },
+                        {
+                            "0": "30"
+                        },
+                        {
+                            "0": "X74"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "routes_answer",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 12 records retrieved in 0.899ms"
+                    },
+                    "totalRowCount": 12,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT DISTINCT routes_answer\nFROM Driver_Staging",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 35,
+                "end": 37,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "5c104596-0376-43aa-d775-69bc439881f2"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 82
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "d0764ff9-b944-412c-94c3-dcfe31814c19",
+                    "resultId": "5c104596-0376-43aa-d775-69bc439881f2",
+                    "rows": [
+                        {
+                            "0": "11-15 minutes",
+                            "1": 7
+                        },
+                        {
+                            "0": "1-5 minutes",
+                            "1": 13
+                        },
+                        {
+                            "0": "unsure or no delay observed",
+                            "1": 1
+                        },
+                        {
+                            "0": "6-10 minutes",
+                            "1": 4
+                        },
+                        {
+                            "0": "16-20 minutes",
+                            "1": 5
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "usual_delay",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 5 records retrieved in 0.632ms"
+                    },
+                    "totalRowCount": 5,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT usual_delay, COUNT(*) AS total\nFROM Passenger_Staging\nGROUP BY usual_delay",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 38,
+                "end": 52,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "5c14f1be-0cbe-45c1-a7b5-1d8b91612e9c"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 325
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 325,
+                            "length": 4
+                        },
+                        "contentStart": 326,
+                        "state": 3
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 325,
+                            "length": 4
+                        },
+                        "contentStart": 326,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "d0764ff9-b944-412c-94c3-dcfe31814c19",
+                    "resultId": "5c14f1be-0cbe-45c1-a7b5-1d8b91612e9c",
+                    "rows": [
+                        {
+                            "0": 1,
+                            "1": "2026-11-24 11:25:34",
+                            "2": "40",
+                            "3": "Often",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 2,
+                            "1": "2026-11-24 11:26:13",
+                            "2": "222",
+                            "3": "Sometimes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 3,
+                            "1": "2026-11-24 11:26:29",
+                            "2": "102",
+                            "3": "Often",
+                            "4": "Unsure",
+                            "5": "No"
+                        },
+                        {
+                            "0": 4,
+                            "1": "2026-11-24 11:26:54",
+                            "2": "103",
+                            "3": "Very often",
+                            "4": "No",
+                            "5": "No"
+                        },
+                        {
+                            "0": 5,
+                            "1": "2026-11-24 11:29:11",
+                            "2": "422",
+                            "3": "Often",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 6,
+                            "1": "2026-11-24 11:30:07",
+                            "2": "30",
+                            "3": "Sometimes",
+                            "4": "Unsure",
+                            "5": "No"
+                        },
+                        {
+                            "0": 7,
+                            "1": "2026-11-24 11:32:02",
+                            "2": "850",
+                            "3": "Sometimes",
+                            "4": "No",
+                            "5": "Unsure"
+                        },
+                        {
+                            "0": 8,
+                            "1": "2026-11-24 11:38:06",
+                            "2": "850",
+                            "3": "Sometimes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 9,
+                            "1": "2026-11-24 11:38:47",
+                            "2": "158",
+                            "3": "Sometimes",
+                            "4": "No",
+                            "5": "Unsure"
+                        },
+                        {
+                            "0": 10,
+                            "1": "2026-11-24 11:42:21",
+                            "2": "32",
+                            "3": "Sometimes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 11,
+                            "1": "2026-11-24 11:49:50",
+                            "2": "115",
+                            "3": "Sometimes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 12,
+                            "1": "2026-11-26 11:58:01",
+                            "2": "850",
+                            "3": "Sometimes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 13,
+                            "1": "2026-11-26 11:58:32",
+                            "2": "850",
+                            "3": "Sometimes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 14,
+                            "1": "2026-11-26 11:58:58",
+                            "2": "850",
+                            "3": "Sometimes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 15,
+                            "1": "2026-11-26 12:01:21",
+                            "2": "34A",
+                            "3": "Sometimes",
+                            "4": "No",
+                            "5": "No"
+                        },
+                        {
+                            "0": 16,
+                            "1": "2026-11-26 15:11:33",
+                            "2": "34A",
+                            "3": "Never",
+                            "4": "No",
+                            "5": "No"
+                        },
+                        {
+                            "0": 17,
+                            "1": "2026-11-26 17:04:28",
+                            "2": "37",
+                            "3": "Sometimes",
+                            "4": "No",
+                            "5": "No"
+                        },
+                        {
+                            "0": 18,
+                            "1": "2026-11-26 17:15:07",
+                            "2": "A3",
+                            "3": "Often",
+                            "4": "Yes",
+                            "5": "No"
+                        },
+                        {
+                            "0": 19,
+                            "1": "2026-11-26 18:22:01",
+                            "2": "36",
+                            "3": "Very often",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 20,
+                            "1": "2026-11-26 18:37:21",
+                            "2": "30",
+                            "3": "Sometimes",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 21,
+                            "1": "2026-11-26 18:42:30",
+                            "2": "41",
+                            "3": "Sometimes",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 22,
+                            "1": "2026-11-26 18:56:19",
+                            "2": "1",
+                            "3": "Often",
+                            "4": "Yes",
+                            "5": "No"
+                        },
+                        {
+                            "0": 23,
+                            "1": "2026-11-26 18:57:58",
+                            "2": "33",
+                            "3": "Often",
+                            "4": "Yes",
+                            "5": "No"
+                        },
+                        {
+                            "0": 24,
+                            "1": "2026-11-26 19:02:48",
+                            "2": "33",
+                            "3": "Often",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 25,
+                            "1": "2026-11-26 19:15:25",
+                            "2": "1A",
+                            "3": "Often",
+                            "4": "No",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 26,
+                            "1": "2026-11-26 19:18:43",
+                            "2": "30",
+                            "3": "Often",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 27,
+                            "1": "2026-11-26 19:18:59",
+                            "2": "30",
+                            "3": "Often",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 28,
+                            "1": "2026-11-26 19:20:28",
+                            "2": "37",
+                            "3": "Often",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 29,
+                            "1": "2026-11-26 19:21:05",
+                            "2": "37",
+                            "3": "Often",
+                            "4": "Yes",
+                            "5": "Yes"
+                        },
+                        {
+                            "0": 30,
+                            "1": "2026-11-26 19:30:33",
+                            "2": "41",
+                            "3": "Often",
+                            "4": "Yes",
+                            "5": "Yes"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "staging_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "submitted_at",
+                            "field": "1",
+                            "dataType": {
+                                "type": 26,
+                                "dateTimePrecision": 8,
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "route_answer",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "late_frequency",
+                            "field": "3",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "early_departure",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "missed_service",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 30 records retrieved in 1.106ms"
+                    },
+                    "totalRowCount": 30,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT\n    staging_id,\n\n    STR_TO_DATE(\n        submitted_at_text,\n        '%d/%m/%Y %H:%i:%s'\n    ) AS submitted_at,\n\n    UPPER(TRIM(route_answer)) AS route_answer,\n\n    TRIM(late_frequency) AS late_frequency,\n    TRIM(early_departure) AS early_departure,\n    TRIM(missed_service) AS missed_service\n\nFROM Passenger_Staging",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 53,
+                "end": 71,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "aff141b2-cc98-4f79-acb2-d7777174e945"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 440
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 440,
+                            "length": 1
+                        },
+                        "contentStart": 439,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "d0764ff9-b944-412c-94c3-dcfe31814c19",
+                    "resultId": "aff141b2-cc98-4f79-acb2-d7777174e945",
+                    "rows": [
+                        {
+                            "0": 1,
+                            "1": "2026-11-26 12:09:10",
+                            "2": "850, 33",
+                            "3": "07:00-09:59",
+                            "4": "Traffic congestion",
+                            "5": "Lighter traffic than expected",
+                            "6": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 2,
+                            "1": "2026-11-26 14:26:53",
+                            "2": "34A",
+                            "3": "07:00-09:59",
+                            "4": "Traffic congestion",
+                            "5": "Lighter traffic than expected",
+                            "6": "No cancellations observed"
+                        },
+                        {
+                            "0": 3,
+                            "1": "2026-11-26 14:59:47",
+                            "2": "222",
+                            "3": "07:00-09:59",
+                            "4": "Traffic congestion",
+                            "5": "Lighter traffic than expected",
+                            "6": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 4,
+                            "1": "2026-11-26 15:10:58",
+                            "2": "30, 33, 34A",
+                            "3": "07:00-09:59",
+                            "4": "Traffic congestion",
+                            "5": "Lighter traffic than expected",
+                            "6": "Unsure or no cancellation observed"
+                        },
+                        {
+                            "0": 5,
+                            "1": "2026-11-26 17:12:51",
+                            "2": "130",
+                            "3": "No consistent time",
+                            "4": "Roadworks or diversions",
+                            "5": "No early departure observed",
+                            "6": "Road closure or major traffic incident"
+                        },
+                        {
+                            "0": 6,
+                            "1": "2026-11-26 17:25:51",
+                            "2": "850",
+                            "3": "15:00-18:59",
+                            "4": "Vehicle issues",
+                            "5": "Lighter traffic than expected",
+                            "6": "Severe weather"
+                        },
+                        {
+                            "0": 7,
+                            "1": "2026-11-26 17:30:20",
+                            "2": "32",
+                            "3": "15:00-18:59",
+                            "4": "Traffic congestion",
+                            "5": "Unsure",
+                            "6": "No cancellations observed"
+                        },
+                        {
+                            "0": 8,
+                            "1": "2026-11-26 17:37:34",
+                            "2": "33",
+                            "3": "07:00-09:59",
+                            "4": "Traffic congestion",
+                            "5": "Timetable allows more travel time than needed",
+                            "6": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 9,
+                            "1": "2026-11-26 18:28:09",
+                            "2": "41",
+                            "3": "15:00-18:59",
+                            "4": "Traffic congestion",
+                            "5": "Lighter traffic than expected",
+                            "6": "Unsure"
+                        },
+                        {
+                            "0": 10,
+                            "1": "2026-11-26 18:34:16",
+                            "2": "33",
+                            "3": "15:00-18:59",
+                            "4": "Boarding or alighting delays",
+                            "5": "Timing information issues",
+                            "6": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 11,
+                            "1": "2026-11-26 18:36:36",
+                            "2": "33",
+                            "3": "No consistent time",
+                            "4": "Vehicle issues",
+                            "5": "Lighter traffic than expected",
+                            "6": "Road closure or major traffic incident"
+                        },
+                        {
+                            "0": 12,
+                            "1": "2026-11-26 18:36:40",
+                            "2": "222",
+                            "3": "15:00-8:59",
+                            "4": "Boarding or alighting delays",
+                            "5": "Timing information issues",
+                            "6": "Severe weather"
+                        },
+                        {
+                            "0": 13,
+                            "1": "2026-11-26 18:41:04",
+                            "2": "850",
+                            "3": "07:00-09:59",
+                            "4": "Boarding or alighting delays",
+                            "5": "Lighter traffic than expected",
+                            "6": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 14,
+                            "1": "2026-11-26 18:42:18",
+                            "2": "32",
+                            "3": "15:00-18:59",
+                            "4": "Roadworks or diversions",
+                            "5": "Timetable allows more travel time than needed",
+                            "6": "Road closure or major traffic incident"
+                        },
+                        {
+                            "0": 15,
+                            "1": "2026-11-26 18:50:50",
+                            "2": "36",
+                            "3": "07:00-09:59",
+                            "4": "Boarding or alighting delays",
+                            "5": "No early departure observed",
+                            "6": "Vehicle breakdown or unavailability"
+                        },
+                        {
+                            "0": 16,
+                            "1": "2026-11-26 19:05:25",
+                            "2": "30",
+                            "3": "15:00-18:59",
+                            "4": "Roadworks or diversions",
+                            "5": "Lighter traffic than expected",
+                            "6": "No cancellations observed"
+                        },
+                        {
+                            "0": 17,
+                            "1": "2026-11-26 19:25:31",
+                            "2": "X74",
+                            "3": "07:00-09:59",
+                            "4": "Traffic congestion",
+                            "5": "Lighter traffic than expected",
+                            "6": "Vehicle breakdown or unavailability"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "staging_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "submitted_at",
+                            "field": "1",
+                            "dataType": {
+                                "type": 26,
+                                "dateTimePrecision": 8,
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "routes_answer",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "traffic_disruption",
+                            "field": "3",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "main_delay_factor",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "early_departure_factor",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "cancellation_reason",
+                            "field": "6",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 17 records retrieved in 2.107ms"
+                    },
+                    "totalRowCount": 17,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT\n    staging_id,\n\n    STR_TO_DATE(\n        submitted_at_text,\n        '%d/%m/%Y %H:%i:%s'\n    ) AS submitted_at,\n\n    UPPER(TRIM(routes_answer)) AS routes_answer,\n\n    REPLACE(\n        TRIM(traffic_disruption), '–', '-'\n    ) AS traffic_disruption,\n\n    TRIM(main_delay_factor) AS main_delay_factor,\n    TRIM(early_departure_factor) AS early_departure_factor,\n    TRIM(cancellation_reason) AS cancellation_reason\n\nFROM Driver_Staging",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 72,
+                "end": 72,
+                "language": "mysql",
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 0
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        }
+    ]
+}

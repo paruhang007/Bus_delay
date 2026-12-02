@@ -1,0 +1,1278 @@
+{
+    "type": "MySQLNotebook",
+    "version": "1.0",
+    "caption": "DB Notebook 17",
+    "content": "USE bus_delay_recovery;\n\nSELECT DATABASE();\n-- Test ID: T01 (Primary key constraint testing)\n\n-- Attempt to insert a duplicate primary key into Bus_Route.\n\nINSERT INTO Bus_Route (route_id, route_number)\nSELECT route_id, 'TEST_PK'\nFROM Bus_Route\nLIMIT 1;\n-- Test ID: T02 (Unique constraint testing)\n\n-- Attempt to insert an existing route number.\n\nINSERT INTO Bus_Route (route_number)\nVALUES ('850');\n-- Test ID: T03 (NOT NULL constraint testing)\n\n-- Attempt to insert a route without a route number.\n\nINSERT INTO Bus_Route (route_number)\nVALUES (NULL);\n-- Test ID: T04 (Foreign key constraint testing)\n\n-- Attempt to insert a passenger response with a nonexistent respondent.\n\nINSERT INTO Passenger_Response (\n    respondent_id,\n    route_id,\n    late_frequency,\n    usual_delay,\n    early_departure_observed,\n    missed_service_experienced\n)\nVALUES (\n    -999,\n    NULL,\n    'Often',\n    '6-10 minutes',\n    'No',\n    'Yes'\n);\n\n-- Test ID: T05 (Referential integrity testing)\n\n-- Attempt to delete a parent bus route that is referenced by a passenger response.\n\nSTART TRANSACTION;\n\nDELETE FROM Bus_Route\nWHERE route_id = (\n    SELECT route_id\n    FROM Passenger_Response\n    WHERE route_id IS NOT NULL\n    LIMIT 1\n);\n\nROLLBACK;\n-- Test ID: T06 (Many-to-many relationship testing)\n\n-- Drivers who operate multiple routes should appear with their associated route numbers.\n-- This validates the many-to-many relationship without duplicating driver questionnaire responses.\n\nSELECT\n    dr.respondent_id,\n    COUNT(*) AS total_routes,\n    GROUP_CONCAT(\n        br.route_number\n        ORDER BY br.route_number\n        SEPARATOR ', '\n    ) AS assigned_routes\n\nFROM Driver_Route dr\n\nJOIN Bus_Route br\n    ON dr.route_id = br.route_id\n\nGROUP BY dr.respondent_id\nHAVING COUNT(*) > 1;\n-- Test ID: T07 (Composite primary key testing)\n\n-- Attempt to duplicate an existing driver-route relationship.\n-- This confirms that the same driver cannot be assigned to the same route twice.\n\nINSERT INTO Driver_Route (\n    respondent_id,\n    route_id\n)\nSELECT respondent_id, route_id\nFROM Driver_Route\nLIMIT 1;\n-- Test ID: T08 ( Domain constraint testing (ENUM) )\n\n-- First, check whether strict SQL mode is enabled.\n\nSELECT @@SESSION.sql_mode;\nSTART TRANSACTION;\n\nUPDATE Passenger_Response\nSET late_frequency = 'Always'\nWHERE response_id > 0\nLIMIT 1;\n\n-- Expected result: An invalid ENUM value error under strict SQL mode, commonly Error 1265.\n-- Always is not an accepted questionnaire answer.\nROLLBACK;\n-- Test ID: T09 (Factor category integrity testing)\n\n-- Checking whether the database prevents a cancellation factor from being used as a delay factor.\n\nSHOW CREATE TABLE Driver_Response;\n\nSTART TRANSACTION;\n\nUPDATE Driver_Response\nSET main_delay_factor_id = (\n    SELECT factor_id\n    FROM Delay_Factor\n    WHERE factor_type = 'Cancellation'\n    LIMIT 1\n)\nWHERE response_id > 0\nLIMIT 1;\n\n-- Expected result: A foreign key constraint error if the composite foreign key is correctly implemented.\nROLLBACK;\n-- Test ID: T10 (Test for orphan records)\n\n-- Expected result: All three queries should return zero records.\n\nSELECT pr.*\nFROM Passenger_Response pr\nLEFT JOIN Respondent r\n    ON pr.respondent_id = r.respondent_id\nWHERE r.respondent_id IS NULL;\n\nSELECT dr.*\nFROM Driver_Response dr\nLEFT JOIN Respondent r\n    ON dr.respondent_id = r.respondent_id\nWHERE r.respondent_id IS NULL;\n\nSELECT dr.*\nFROM Driver_Route dr\nLEFT JOIN Bus_Route br\n    ON dr.route_id = br.route_id\nLEFT JOIN Respondent r\n    ON dr.respondent_id = r.respondent_id\nWHERE br.route_id IS NULL\n   OR r.respondent_id IS NULL;\n-- Test ID: T11 (Test respondent type consistency)\n\n-- Expected result: Zero records for all three queries.\n\nSELECT pr.response_id, r.respondent_type\nFROM Passenger_Response pr\nJOIN Respondent r\n    ON pr.respondent_id = r.respondent_id\nWHERE r.respondent_type <> 'Passenger';\n\nSELECT dr.response_id, r.respondent_type\nFROM Driver_Response dr\nJOIN Respondent r\n    ON dr.respondent_id = r.respondent_id\nWHERE r.respondent_type <> 'Driver';\n\nSELECT dr.respondent_id, r.respondent_type\nFROM Driver_Route dr\nJOIN Respondent r\n    ON dr.respondent_id = r.respondent_id\nWHERE r.respondent_type <> 'Driver';\n\n\n-- These queries validate existing data consistency. They do not prove that the database automatically prevents incorrect respondent types from being inserted.\n-- That would require additional constraints or triggers.\n-- Test ID: T12 (Final record count verification)\n\nSELECT\n    'Respondent' AS table_name,\n    COUNT(*) AS total\nFROM Respondent\n\nUNION ALL\n\nSELECT 'Passenger_Response', COUNT(*)\nFROM Passenger_Response\n\nUNION ALL\n\nSELECT 'Driver_Response', COUNT(*)\nFROM Driver_Response;\n\n",
+    "options": {
+        "tabSize": 4,
+        "indentSize": 4,
+        "insertSpaces": true,
+        "defaultEOL": "LF",
+        "trimAutoWhitespace": true
+    },
+    "viewState": {
+        "cursorState": [
+            {
+                "inSelectionMode": false,
+                "selectionStart": {
+                    "lineNumber": 194,
+                    "column": 1
+                },
+                "position": {
+                    "lineNumber": 194,
+                    "column": 1
+                }
+            }
+        ],
+        "viewState": {
+            "scrollLeft": 0,
+            "firstPosition": {
+                "lineNumber": 168,
+                "column": 1
+            },
+            "firstPositionDeltaTop": -5
+        },
+        "contributionsState": {
+            "editor.contrib.folding": {},
+            "editor.contrib.wordHighlighter": false
+        }
+    },
+    "contexts": [
+        {
+            "state": {
+                "start": 1,
+                "end": 3,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "d8509ada-0afb-44c8-cf29-16181be512ed",
+                        "3f94203a-0f6b-4ac7-c85b-ec5bcb1a66b1"
+                    ]
+                },
+                "currentHeight": 99,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 23
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 23,
+                            "length": 20
+                        },
+                        "contentStart": 25,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "c09e6cf2-9b82-4707-e9b1-5aec145eb100",
+                    "resultId": "d8509ada-0afb-44c8-cf29-16181be512ed",
+                    "rows": [
+                        {
+                            "0": "bus_delay_recovery"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "DATABASE()",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 1 record retrieved in 0.466ms"
+                    },
+                    "totalRowCount": 1,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 1,
+                    "sql": "\n\nSELECT DATABASE()",
+                    "updatable": false,
+                    "fullTableName": ""
+                },
+                {
+                    "tabId": "c09e6cf2-9b82-4707-e9b1-5aec145eb100",
+                    "resultId": "3f94203a-0f6b-4ac7-c85b-ec5bcb1a66b1",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "*",
+                            "field": "0",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 0.484ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "USE bus_delay_recovery",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 4,
+                "end": 11,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 0,
+                            "index": 0,
+                            "content": "MySQL Error (1062): Duplicate entry '1' for key 'bus_route.PRIMARY'",
+                            "language": "ansi"
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": ""
+                    }
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 209
+                        },
+                        "contentStart": 112,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 12,
+                "end": 17,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 0,
+                            "index": 0,
+                            "content": "MySQL Error (1062): Duplicate entry '850' for key 'bus_route.route_number'",
+                            "language": "ansi"
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": ""
+                    }
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 145
+                        },
+                        "contentStart": 93,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 18,
+                "end": 23,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 0,
+                            "index": 0,
+                            "content": "MySQL Error (1048): Column 'route_number' cannot be null",
+                            "language": "ansi"
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": ""
+                    }
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 152
+                        },
+                        "contentStart": 101,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 24,
+                "end": 44,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 0,
+                            "index": 0,
+                            "content": "MySQL Error (1452): Cannot add or update a child row: a foreign key constraint fails (`bus_delay_recovery`.`passenger_response`, CONSTRAINT `passenger_response_ibfk_1` FOREIGN KEY (`respondent_id`) REFERENCES `respondent` (`respondent_id`))",
+                            "language": "ansi"
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": ""
+                    }
+                },
+                "currentHeight": 42,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 374
+                        },
+                        "contentStart": 124,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 374,
+                            "length": 1
+                        },
+                        "contentStart": 373,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 45,
+                "end": 58,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "86f97960-522f-4241-ca8e-1d0ba676e6d1",
+                            "content": "OK, 0 records retrieved in 0.332ms"
+                        },
+                        {
+                            "type": 0,
+                            "index": 1,
+                            "content": "MySQL Error (1451): Cannot delete or update a parent row: a foreign key constraint fails (`bus_delay_recovery`.`passenger_response`, CONSTRAINT `passenger_response_ibfk_2` FOREIGN KEY (`route_id`) REFERENCES `bus_route` (`route_id`))",
+                            "language": "ansi"
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": ""
+                    }
+                },
+                "currentHeight": 61,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 152
+                        },
+                        "contentStart": 134,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 152,
+                            "length": 136
+                        },
+                        "contentStart": 155,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 288,
+                            "length": 1
+                        },
+                        "contentStart": 287,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 59,
+                "end": 59,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "aacca93a-3851-4d28-fd0b-523f7a022ede",
+                            "content": "OK, 0 records retrieved in 0.53ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 9
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 60,
+                "end": 80,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "241d17b5-7ce5-441e-fb83-c5d90ba48b25"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 547
+                        },
+                        "contentStart": 244,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "c09e6cf2-9b82-4707-e9b1-5aec145eb100",
+                    "resultId": "241d17b5-7ce5-441e-fb83-c5d90ba48b25",
+                    "rows": [
+                        {
+                            "0": 32,
+                            "1": 2,
+                            "2": "33, 850"
+                        },
+                        {
+                            "0": 35,
+                            "1": 3,
+                            "2": "30, 33, 34A"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "respondent_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_routes",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "assigned_routes",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 2 records retrieved in 3.44ms"
+                    },
+                    "totalRowCount": 2,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- Test ID: T07 (Many-to-many relationship testing)\n\n-- Drivers who operate multiple routes should appear with their associated route numbers.\n-- This validates the many-to-many relationship without duplicating driver questionnaire responses.\n\nSELECT\n    dr.respondent_id,\n    COUNT(*) AS total_routes,\n    GROUP_CONCAT(\n        br.route_number\n        ORDER BY br.route_number\n        SEPARATOR ', '\n    ) AS assigned_routes\n\nFROM Driver_Route dr\n\nJOIN Bus_Route br\n    ON dr.route_id = br.route_id\n\nGROUP BY dr.respondent_id\nHAVING COUNT(*) > 1",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 81,
+                "end": 92,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 0,
+                            "index": 0,
+                            "content": "MySQL Error (1062): Duplicate entry '36-5' for key 'driver_route.PRIMARY'",
+                            "language": "ansi"
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": ""
+                    }
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 313
+                        },
+                        "contentStart": 195,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 93,
+                "end": 97,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "1519766e-e7a8-4763-c2f6-2b29b1801cab"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 133
+                        },
+                        "contentStart": 107,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 133,
+                            "length": 0
+                        },
+                        "contentStart": 132,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "c09e6cf2-9b82-4707-e9b1-5aec145eb100",
+                    "resultId": "1519766e-e7a8-4763-c2f6-2b29b1801cab",
+                    "rows": [
+                        {
+                            "0": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "@@SESSION.sql_mode",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 1 record retrieved in 0.461ms"
+                    },
+                    "totalRowCount": 1,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- Test ID: T05 ( Domain constraint testing (ENUM) )\n\n-- First, check whether strict SQL mode is enabled.\n\nSELECT @@SESSION.sql_mode",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 98,
+                "end": 106,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "41d011b4-e137-4689-8024-ed9e6bb7b0c1",
+                            "content": "OK, 0 records retrieved in 0.365ms"
+                        },
+                        {
+                            "type": 0,
+                            "index": 1,
+                            "content": "MySQL Error (1265): Data truncated for column 'late_frequency' at row 1",
+                            "language": "ansi"
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": ""
+                    }
+                },
+                "currentHeight": 46,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 18
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 18,
+                            "length": 88
+                        },
+                        "contentStart": 20,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 106,
+                            "length": 144
+                        },
+                        "contentStart": 106,
+                        "state": 1
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 107,
+                "end": 107,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "8a3466a4-0d08-4167-bf1c-f79e14711775",
+                            "content": "OK, 0 records retrieved in 0.384ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 9
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 108,
+                "end": 113,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "b35f8f04-46a4-4273-bcce-a0c342810a52"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 187
+                        },
+                        "contentStart": 153,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 187,
+                            "length": 1
+                        },
+                        "contentStart": 186,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "c09e6cf2-9b82-4707-e9b1-5aec145eb100",
+                    "resultId": "b35f8f04-46a4-4273-bcce-a0c342810a52",
+                    "rows": [
+                        {
+                            "0": "Driver_Response",
+                            "1": "CREATE TABLE `Driver_Response` (\n  `response_id` int NOT NULL AUTO_INCREMENT,\n  `respondent_id` int NOT NULL,\n  `traffic_disruption_time` enum('Before 07:00','07:00-09:59','10:00-14:59','15:00-18:59','19:00 or later','No consistent time') NOT NULL,\n  `main_delay_factor_id` int NOT NULL,\n  `main_delay_factor_type` varchar(30) NOT NULL DEFAULT 'Delay',\n  `early_departure_factor_id` int NOT NULL,\n  `early_departure_factor_type` varchar(30) NOT NULL DEFAULT 'Early departure',\n  `cancellation_reason_id` int NOT NULL,\n  `cancellation_reason_type` varchar(30) NOT NULL DEFAULT 'Cancellation',\n  PRIMARY KEY (`response_id`),\n  UNIQUE KEY `respondent_id` (`respondent_id`),\n  KEY `main_delay_factor_id` (`main_delay_factor_id`,`main_delay_factor_type`),\n  KEY `early_departure_factor_id` (`early_departure_factor_id`,`early_departure_factor_type`),\n  KEY `cancellation_reason_id` (`cancellation_reason_id`,`cancellation_reason_type`),\n  CONSTRAINT `driver_response_ibfk_1` FOREIGN KEY (`respondent_id`) REFERENCES `Respondent` (`respondent_id`),\n  CONSTRAINT `driver_response_ibfk_2` FOREIGN KEY (`main_delay_factor_id`, `main_delay_factor_type`) REFERENCES `Delay_Factor` (`factor_id`, `factor_type`),\n  CONSTRAINT `driver_response_ibfk_3` FOREIGN KEY (`early_departure_factor_id`, `early_departure_factor_type`) REFERENCES `Delay_Factor` (`factor_id`, `factor_type`),\n  CONSTRAINT `driver_response_ibfk_4` FOREIGN KEY (`cancellation_reason_id`, `cancellation_reason_type`) REFERENCES `Delay_Factor` (`factor_id`, `factor_type`),\n  CONSTRAINT `driver_response_chk_1` CHECK ((`main_delay_factor_type` = _utf8mb4'Delay')),\n  CONSTRAINT `driver_response_chk_2` CHECK ((`early_departure_factor_type` = _utf8mb4'Early departure')),\n  CONSTRAINT `driver_response_chk_3` CHECK ((`cancellation_reason_type` = _utf8mb4'Cancellation'))\n) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Table",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Create Table",
+                            "field": "1",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 1 record retrieved in 1.693ms"
+                    },
+                    "totalRowCount": 1,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- Test ID: T09 (Factor category integrity testing)\n\n-- Checking whether the database prevents a cancellation factor from being used as a delay factor.\n\nSHOW CREATE TABLE Driver_Response",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 114,
+                "end": 126,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "f837636b-78cc-42f6-8940-6005871a4a43",
+                            "content": "OK, 0 records retrieved in 0.374ms"
+                        },
+                        {
+                            "type": 0,
+                            "index": 1,
+                            "content": "MySQL Error (1452): Cannot add or update a child row: a foreign key constraint fails (`bus_delay_recovery`.`driver_response`, CONSTRAINT `driver_response_ibfk_2` FOREIGN KEY (`main_delay_factor_id`, `main_delay_factor_type`) REFERENCES `delay_factor` (`factor_id`, `factor_typ",
+                            "language": "ansi"
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": ""
+                    }
+                },
+                "currentHeight": 61,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 18
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 18,
+                            "length": 180
+                        },
+                        "contentStart": 20,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 198,
+                            "length": 107
+                        },
+                        "contentStart": 198,
+                        "state": 1
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 127,
+                "end": 127,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "b9f87100-ba3c-4e33-c04a-b1270a1a00d5",
+                            "content": "OK, 0 records retrieved in 0.388ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 9
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 128,
+                "end": 151,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "52a687fc-2ccb-4c46-cff9-9801e5ca64fe",
+                        "b005e672-fb28-49c4-e661-fc92ce1fd537",
+                        "527c884c-f330-4db5-ec02-c07f598fe48b"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 244
+                        },
+                        "contentStart": 110,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 244,
+                            "length": 133
+                        },
+                        "contentStart": 246,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 377,
+                            "length": 212
+                        },
+                        "contentStart": 379,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "c09e6cf2-9b82-4707-e9b1-5aec145eb100",
+                    "resultId": "52a687fc-2ccb-4c46-cff9-9801e5ca64fe",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "*",
+                            "field": "0",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 0.718ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- Test ID: T10 (Test for orphan records)\n\n-- Expected result: All three queries should return zero records.\n\nSELECT pr.*\nFROM Passenger_Response pr\nLEFT JOIN Respondent r\n    ON pr.respondent_id = r.respondent_id\nWHERE r.respondent_id IS NULL",
+                    "updatable": false,
+                    "fullTableName": ""
+                },
+                {
+                    "tabId": "c09e6cf2-9b82-4707-e9b1-5aec145eb100",
+                    "resultId": "b005e672-fb28-49c4-e661-fc92ce1fd537",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "*",
+                            "field": "0",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 0.787ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 1,
+                    "sql": "\n\nSELECT dr.*\nFROM Driver_Response dr\nLEFT JOIN Respondent r\n    ON dr.respondent_id = r.respondent_id\nWHERE r.respondent_id IS NULL",
+                    "updatable": false,
+                    "fullTableName": ""
+                },
+                {
+                    "tabId": "c09e6cf2-9b82-4707-e9b1-5aec145eb100",
+                    "resultId": "527c884c-f330-4db5-ec02-c07f598fe48b",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "*",
+                            "field": "0",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 0.63ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 2,
+                    "sql": "\n\nSELECT dr.*\nFROM Driver_Route dr\nLEFT JOIN Bus_Route br\n    ON dr.route_id = br.route_id\nLEFT JOIN Respondent r\n    ON dr.respondent_id = r.respondent_id\nWHERE br.route_id IS NULL\n   OR r.respondent_id IS NULL",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 152,
+                "end": 176,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "fae2dc8e-e841-40f9-a347-8579b623d286",
+                        "13b0af05-ffea-4da0-dfea-b81b7875e859",
+                        "049f1db4-3387-4b1c-d434-b688cd941447"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 3,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 276
+                        },
+                        "contentStart": 109,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 276,
+                            "length": 163
+                        },
+                        "contentStart": 278,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 439,
+                            "length": 162
+                        },
+                        "contentStart": 441,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 601,
+                            "length": 220
+                        },
+                        "contentStart": 601,
+                        "state": 1
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "c09e6cf2-9b82-4707-e9b1-5aec145eb100",
+                    "resultId": "fae2dc8e-e841-40f9-a347-8579b623d286",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "*",
+                            "field": "0",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 0.763ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- Test ID: T11 (Test respondent type consistency)\n\nSELECT pr.response_id, r.respondent_type\nFROM Passenger_Response pr\nJOIN Respondent r\n    ON pr.respondent_id = r.respondent_id\nWHERE r.respondent_type <> 'Passenger'",
+                    "updatable": false,
+                    "fullTableName": ""
+                },
+                {
+                    "tabId": "c09e6cf2-9b82-4707-e9b1-5aec145eb100",
+                    "resultId": "13b0af05-ffea-4da0-dfea-b81b7875e859",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "*",
+                            "field": "0",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 0.725ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 1,
+                    "sql": "\n\nSELECT dr.response_id, r.respondent_type\nFROM Driver_Response dr\nJOIN Respondent r\n    ON dr.respondent_id = r.respondent_id\nWHERE r.respondent_type <> 'Driver'",
+                    "updatable": false,
+                    "fullTableName": ""
+                },
+                {
+                    "tabId": "c09e6cf2-9b82-4707-e9b1-5aec145eb100",
+                    "resultId": "049f1db4-3387-4b1c-d434-b688cd941447",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "*",
+                            "field": "0",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 0.679ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 2,
+                    "sql": "\n\nSELECT dr.respondent_id, r.respondent_type\nFROM Driver_Route dr\nJOIN Respondent r\n    ON dr.respondent_id = r.respondent_id\nWHERE r.respondent_type <> 'Driver'",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 177,
+                "end": 193,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "28cb30db-baa8-44f7-9c76-2e386707fb35"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 270
+                        },
+                        "contentStart": 51,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 270,
+                            "length": 1
+                        },
+                        "contentStart": 269,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "c09e6cf2-9b82-4707-e9b1-5aec145eb100",
+                    "resultId": "28cb30db-baa8-44f7-9c76-2e386707fb35",
+                    "rows": [
+                        {
+                            "0": "Respondent",
+                            "1": 47
+                        },
+                        {
+                            "0": "Passenger_Response",
+                            "1": 30
+                        },
+                        {
+                            "0": "Driver_Response",
+                            "1": 17
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "table_name",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 2.084ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- Test ID: T12 (Final record count verification)\n\nSELECT\n    'Respondent' AS table_name,\n    COUNT(*) AS total\nFROM Respondent\n\nUNION ALL\n\nSELECT 'Passenger_Response', COUNT(*)\nFROM Passenger_Response\n\nUNION ALL\n\nSELECT 'Driver_Response', COUNT(*)\nFROM Driver_Response",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 194,
+                "end": 194,
+                "language": "mysql",
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 0
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        }
+    ]
+}

@@ -1,0 +1,706 @@
+{
+    "type": "MySQLNotebook",
+    "version": "1.0",
+    "caption": "DB Notebook 9",
+    "content": "-- creating database roles \nUSE bus_delay_research;\n\nCREATE ROLE IF NOT EXISTS\n    'researcher_role',\n    'report_viewer_role';\n-- assigning researcher privileges\n-- The researcher can collect, manage and analyse data but cannot delete records or modify the database structure.\nGRANT SELECT, INSERT, UPDATE\nON bus_delay_research.*\nTO 'researcher_role';\n-- Assigning report viewer privileges\n-- We will restrict report viewers to the two aggregated views we created earlier.\nGRANT SELECT\nON bus_delay_research.vw_route_reliability\nTO 'report_viewer_role';\n\nGRANT SELECT\nON bus_delay_research.vw_delay_factor_summary\nTO 'report_viewer_role';\n-- creating user accounts\nCREATE USER 'bus_researcher'@'localhost'\nIDENTIFIED BY 'admin123';\n\nCREATE USER 'bus_viewer'@'localhost'\nIDENTIFIED BY 'admin123';\n-- assigning roles to users \nGRANT 'researcher_role'\nTO 'bus_researcher'@'localhost';\n\nGRANT 'report_viewer_role'\nTO 'bus_viewer'@'localhost';\n--  activating the roles by default \n-- This ensures the assigned role is automatically activated when the user logs in.\nSET DEFAULT ROLE 'researcher_role'\nTO 'bus_researcher'@'localhost';\n\nSET DEFAULT ROLE 'report_viewer_role'\nTO 'bus_viewer'@'localhost';\n-- verifying users and privileges \nSELECT user, host, plugin, account_locked\nFROM mysql.user\nWHERE user IN (\n    'bus_researcher',\n    'bus_viewer'\n);\nSHOW GRANTS FOR 'researcher_role';\n\nSHOW GRANTS FOR 'report_viewer_role';\nSHOW GRANTS FOR 'bus_researcher'@'localhost'\nUSING 'researcher_role';\n\nSHOW GRANTS FOR 'bus_viewer'@'localhost'\nUSING 'report_viewer_role';\n",
+    "options": {
+        "tabSize": 4,
+        "insertSpaces": true,
+        "indentSize": 4,
+        "defaultEOL": "LF",
+        "trimAutoWhitespace": true
+    },
+    "viewState": {
+        "cursorState": [
+            {
+                "inSelectionMode": false,
+                "selectionStart": {
+                    "lineNumber": 55,
+                    "column": 1
+                },
+                "position": {
+                    "lineNumber": 55,
+                    "column": 1
+                }
+            }
+        ],
+        "viewState": {
+            "scrollLeft": 0,
+            "firstPosition": {
+                "lineNumber": 47,
+                "column": 1
+            },
+            "firstPositionDeltaTop": 69
+        },
+        "contributionsState": {
+            "editor.contrib.folding": {},
+            "editor.contrib.wordHighlighter": false
+        }
+    },
+    "contexts": [
+        {
+            "state": {
+                "start": 1,
+                "end": 6,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "494cb67f-db93-4a57-da48-b10165e09983",
+                            "content": "OK, 0 records retrieved in 0.528ms"
+                        },
+                        {
+                            "type": 2,
+                            "index": 1,
+                            "resultId": "150b7692-775b-42fc-f441-b5091baa654b",
+                            "content": "OK, 0 records retrieved in 9.33ms"
+                        }
+                    ]
+                },
+                "currentHeight": 46,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 51
+                        },
+                        "contentStart": 28,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 51,
+                            "length": 76
+                        },
+                        "contentStart": 53,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 7,
+                "end": 11,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "777b68f8-7b32-4a23-8517-bd8d8e097377",
+                            "content": "OK, 0 records retrieved in 1.891ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 224
+                        },
+                        "contentStart": 150,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 12,
+                "end": 20,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "c4b491e2-a897-412b-b3e3-badca41785ff",
+                            "content": "OK, 0 records retrieved in 1.585ms"
+                        },
+                        {
+                            "type": 2,
+                            "index": 1,
+                            "resultId": "b74cced0-1fd8-4df8-944f-dab2273c4b95",
+                            "content": "OK, 0 records retrieved in 0.964ms"
+                        }
+                    ]
+                },
+                "currentHeight": 46,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 201
+                        },
+                        "contentStart": 121,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 201,
+                            "length": 85
+                        },
+                        "contentStart": 203,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 21,
+                "end": 26,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "bf05b06b-d9ac-4451-95b6-f95f32eb5d46",
+                            "content": "OK, 0 records retrieved in 5.213ms"
+                        },
+                        {
+                            "type": 2,
+                            "index": 1,
+                            "resultId": "37789399-627e-4be5-a376-a05dcea6f8fa",
+                            "content": "OK, 0 records retrieved in 6.31ms"
+                        }
+                    ]
+                },
+                "currentHeight": 46,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 92
+                        },
+                        "contentStart": 26,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 92,
+                            "length": 64
+                        },
+                        "contentStart": 94,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 27,
+                "end": 32,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "5b44f24e-9b6c-4839-83c8-058a506c69ed",
+                            "content": "OK, 0 records retrieved in 1.646ms"
+                        },
+                        {
+                            "type": 2,
+                            "index": 1,
+                            "resultId": "0b64b368-9686-4025-d83e-3ac621968b00",
+                            "content": "OK, 0 records retrieved in 0.85ms"
+                        }
+                    ]
+                },
+                "currentHeight": 46,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 85
+                        },
+                        "contentStart": 29,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 85,
+                            "length": 57
+                        },
+                        "contentStart": 87,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 33,
+                "end": 39,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "8c984456-b043-4f4b-e474-e19433c51a03",
+                            "content": "OK, 0 records retrieved in 1.072ms"
+                        },
+                        {
+                            "type": 2,
+                            "index": 1,
+                            "resultId": "222895b0-4225-40ca-a04e-1c86ad964967",
+                            "content": "OK, 0 records retrieved in 0.952ms"
+                        }
+                    ]
+                },
+                "currentHeight": 46,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 188
+                        },
+                        "contentStart": 121,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 188,
+                            "length": 68
+                        },
+                        "contentStart": 190,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 40,
+                "end": 46,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "1e9d9179-98fe-4c5f-c8cc-df4c9cc1c0c6"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 150
+                        },
+                        "contentStart": 35,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "1e9d9179-98fe-4c5f-c8cc-df4c9cc1c0c6",
+                    "rows": [
+                        {
+                            "0": "bus_researcher",
+                            "1": "localhost",
+                            "2": "caching_sha2_password",
+                            "3": "N"
+                        },
+                        {
+                            "0": "bus_viewer",
+                            "1": "localhost",
+                            "2": "caching_sha2_password",
+                            "3": "N"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "user",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "host",
+                            "field": "1",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "plugin",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false,
+                            "default": "caching_sha2_password"
+                        },
+                        {
+                            "title": "account_locked",
+                            "field": "3",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false,
+                            "default": "N"
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 2 records retrieved in 0.555ms"
+                    },
+                    "totalRowCount": 2,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- verifying users and privileges \nSELECT user, host, plugin, account_locked\nFROM mysql.user\nWHERE user IN (\n    'bus_researcher',\n    'bus_viewer'\n)",
+                    "updatable": true,
+                    "fullTableName": "mysql.user"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 47,
+                "end": 49,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "d1867e7b-5c4e-4ec2-d278-e65b50eeb392",
+                        "5b48fae6-5030-4ea7-e311-151e108a0ddb"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 2,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 34
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 34,
+                            "length": 39
+                        },
+                        "contentStart": 36,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "d1867e7b-5c4e-4ec2-d278-e65b50eeb392",
+                    "rows": [
+                        {
+                            "0": "GRANT USAGE ON *.* TO `researcher_role`@`%`"
+                        },
+                        {
+                            "0": "GRANT SELECT, INSERT, UPDATE ON `bus_delay_research`.* TO `researcher_role`@`%`"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Grants for researcher_role@%",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 2 records retrieved in 0.466ms"
+                    },
+                    "totalRowCount": 2,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SHOW GRANTS FOR 'researcher_role'",
+                    "updatable": false
+                },
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "5b48fae6-5030-4ea7-e311-151e108a0ddb",
+                    "rows": [
+                        {
+                            "0": "GRANT USAGE ON *.* TO `report_viewer_role`@`%`"
+                        },
+                        {
+                            "0": "GRANT SELECT ON `bus_delay_research`.`vw_delay_factor_summary` TO `report_viewer_role`@`%`"
+                        },
+                        {
+                            "0": "GRANT SELECT ON `bus_delay_research`.`vw_route_reliability` TO `report_viewer_role`@`%`"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Grants for report_viewer_role@%",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 0.499ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 1,
+                    "sql": "\n\nSHOW GRANTS FOR 'report_viewer_role'",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 50,
+                "end": 54,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "977da51f-7e33-4a25-b8b2-8387f4caab74",
+                        "8206084d-dca6-4cf0-b3d0-9b93fa75abb0"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 69
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 69,
+                            "length": 70
+                        },
+                        "contentStart": 71,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "977da51f-7e33-4a25-b8b2-8387f4caab74",
+                    "rows": [
+                        {
+                            "0": "GRANT USAGE ON *.* TO `bus_researcher`@`localhost`"
+                        },
+                        {
+                            "0": "GRANT SELECT, INSERT, UPDATE ON `bus_delay_research`.* TO `bus_researcher`@`localhost`"
+                        },
+                        {
+                            "0": "GRANT `researcher_role`@`%` TO `bus_researcher`@`localhost`"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Grants for bus_researcher@localhost",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 0.511ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SHOW GRANTS FOR 'bus_researcher'@'localhost'\nUSING 'researcher_role'",
+                    "updatable": false
+                },
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "8206084d-dca6-4cf0-b3d0-9b93fa75abb0",
+                    "rows": [
+                        {
+                            "0": "GRANT USAGE ON *.* TO `bus_viewer`@`localhost`"
+                        },
+                        {
+                            "0": "GRANT SELECT ON `bus_delay_research`.`vw_delay_factor_summary` TO `bus_viewer`@`localhost`"
+                        },
+                        {
+                            "0": "GRANT SELECT ON `bus_delay_research`.`vw_route_reliability` TO `bus_viewer`@`localhost`"
+                        },
+                        {
+                            "0": "GRANT `report_viewer_role`@`%` TO `bus_viewer`@`localhost`"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Grants for bus_viewer@localhost",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 4 records retrieved in 0.472ms"
+                    },
+                    "totalRowCount": 4,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 1,
+                    "sql": "\n\nSHOW GRANTS FOR 'bus_viewer'@'localhost'\nUSING 'report_viewer_role'",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 55,
+                "end": 55,
+                "language": "mysql",
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 0
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        }
+    ]
+}

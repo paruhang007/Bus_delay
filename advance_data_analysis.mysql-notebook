@@ -1,0 +1,1457 @@
+{
+    "type": "MySQLNotebook",
+    "version": "1.0",
+    "caption": "DB Notebook 4",
+    "content": "-- Passenger-reported lateness by route\nUSE bus_delay_research;\n\nSELECT\n    br.route_number,\n    COUNT(*) AS total_passengers,\n    SUM(CASE\n        WHEN pr.late_frequency IN ('Often', 'Very often')\n        THEN 1 ELSE 0\n    END) AS frequent_delays,\n    ROUND(\n        SUM(CASE\n            WHEN pr.late_frequency IN ('Often', 'Very often')\n            THEN 1 ELSE 0\n        END) * 100.0 / COUNT(*), 2\n    ) AS frequent_delay_percentage\nFROM Passenger_Response pr\nJOIN Bus_Route br\n    ON pr.route_id = br.route_id\nGROUP BY br.route_id, br.route_number\nORDER BY frequent_delay_percentage DESC;\n\n-- Routes with reported missed services\nSELECT\n    br.route_number,\n    COUNT(*) AS total_passengers,\n    SUM(CASE\n        WHEN pr.missed_service_experienced = 'Yes'\n        THEN 1 ELSE 0\n    END) AS missed_service_reports,\n    ROUND(\n        SUM(CASE\n            WHEN pr.missed_service_experienced = 'Yes'\n            THEN 1 ELSE 0\n        END) * 100.0 / COUNT(*), 2\n    ) AS missed_service_percentage\nFROM Passenger_Response pr\nJOIN Bus_Route br\n    ON pr.route_id = br.route_id\nGROUP BY br.route_id, br.route_number\nHAVING missed_service_reports > 0\nORDER BY missed_service_reports DESC;\n-- Driver-reported delay factors by route\nSELECT\n    br.route_number,\n    df.factor_name AS delay_factor,\n    COUNT(DISTINCT dr.respondent_id) AS total_drivers\nFROM Driver_Response dr\n\nJOIN Driver_Route droute\n    ON dr.respondent_id = droute.respondent_id\n\nJOIN Bus_Route br\n    ON droute.route_id = br.route_id\n\nJOIN Delay_Factor df\n    ON dr.main_delay_factor_id = df.factor_id\n\nWHERE df.factor_type = 'Delay'\n\nGROUP BY br.route_id, br.route_number,\n         df.factor_id, df.factor_name\n\nORDER BY br.route_number, total_drivers DESC;\n-- Rank the main delay factors using a window function\nWITH Factor_Counts AS (\n    SELECT\n        df.factor_name,\n        COUNT(*) AS total_drivers\n    FROM Driver_Response dr\n    JOIN Delay_Factor df\n        ON dr.main_delay_factor_id = df.factor_id\n    WHERE df.factor_type = 'Delay'\n      AND df.is_signifiance_factor = TRUE\n    GROUP BY df.factor_id, df.factor_name\n)\n\nSELECT\n    factor_name,\n    total_drivers,\n    DENSE_RANK() OVER (\n        ORDER BY total_drivers DESC\n    ) AS factor_rank\nFROM Factor_Counts\nORDER BY factor_rank, factor_name;\n-- Compare passenger and driver coverage by route\nWITH Passenger_Counts AS (\n    SELECT\n        route_id,\n        COUNT(*) AS total_passengers\n    FROM Passenger_Response\n    GROUP BY route_id\n),\n\nDriver_Counts AS (\n    SELECT\n        route_id,\n        COUNT(DISTINCT respondent_id) AS total_drivers\n    FROM Driver_Route\n    GROUP BY route_id\n)\n\nSELECT\n    br.route_number,\n    COALESCE(pc.total_passengers, 0) AS total_passengers,\n    COALESCE(dc.total_drivers, 0) AS total_drivers\nFROM Bus_Route br\n\nLEFT JOIN Passenger_Counts pc\n    ON br.route_id = pc.route_id\n\nLEFT JOIN Driver_Counts dc\n    ON br.route_id = dc.route_id\n\nORDER BY total_passengers DESC, total_drivers DESC;\n-- Identify routes with above-average reported lateness\nWITH Route_Statistics AS (\n    SELECT\n        br.route_number,\n        COUNT(*) AS total_passengers,\n        AVG(CASE\n            WHEN pr.late_frequency IN ('Often', 'Very often')\n            THEN 1.0 ELSE 0.0\n        END) * 100 AS delay_percentage\n    FROM Passenger_Response pr\n    JOIN Bus_Route br\n        ON pr.route_id = br.route_id\n    GROUP BY br.route_id, br.route_number\n    HAVING COUNT(*) >= 2\n)\n\nSELECT\n    route_number,\n    total_passengers,\n    ROUND(delay_percentage, 2) AS delay_percentage\nFROM Route_Statistics\nWHERE delay_percentage > (\n    SELECT AVG(delay_percentage)\n    FROM Route_Statistics\n)\nORDER BY delay_percentage DESC;\n-- creating a comprehensive route reliability summary\nSELECT\n    br.route_number,\n    COUNT(*) AS total_passengers,\n\n    ROUND(AVG(CASE\n        WHEN pr.late_frequency IN ('Often', 'Very often')\n        THEN 1.0 ELSE 0.0\n    END) * 100, 2) AS frequent_delay_pct,\n\n    ROUND(AVG(CASE\n        WHEN pr.early_departure_observed = 'Yes'\n        THEN 1.0 ELSE 0.0\n    END) * 100, 2) AS early_departure_pct,\n\n    ROUND(AVG(CASE\n        WHEN pr.missed_service_experienced = 'Yes'\n        THEN 1.0 ELSE 0.0\n    END) * 100, 2) AS missed_service_pct\n\nFROM Passenger_Response pr\nJOIN Bus_Route br\n    ON pr.route_id = br.route_id\n\nGROUP BY br.route_id, br.route_number\nORDER BY total_passengers DESC;\n",
+    "options": {
+        "tabSize": 4,
+        "insertSpaces": true,
+        "indentSize": 4,
+        "defaultEOL": "LF",
+        "trimAutoWhitespace": true
+    },
+    "viewState": {
+        "cursorState": [
+            {
+                "inSelectionMode": false,
+                "selectionStart": {
+                    "lineNumber": 168,
+                    "column": 1
+                },
+                "position": {
+                    "lineNumber": 168,
+                    "column": 1
+                }
+            }
+        ],
+        "viewState": {
+            "scrollLeft": 0,
+            "firstPosition": {
+                "lineNumber": 142,
+                "column": 1
+            },
+            "firstPositionDeltaTop": 147
+        },
+        "contributionsState": {
+            "editor.contrib.folding": {},
+            "editor.contrib.wordHighlighter": false
+        }
+    },
+    "contexts": [
+        {
+            "state": {
+                "start": 1,
+                "end": 22,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "2710ee7a-17e8-4f4a-c8c9-72c6a5a1a828",
+                        "ea3404ec-7a5b-46cc-dda2-4887a677e9d1"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 63
+                        },
+                        "contentStart": 40,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 63,
+                            "length": 528
+                        },
+                        "contentStart": 65,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 591,
+                            "length": 1
+                        },
+                        "contentStart": 590,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "2710ee7a-17e8-4f4a-c8c9-72c6a5a1a828",
+                    "rows": [
+                        {
+                            "0": "40",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "102",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "103",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "422",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "A3",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "36",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "1",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "33",
+                            "1": 2,
+                            "2": "2",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "1A",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "37",
+                            "1": 3,
+                            "2": "2",
+                            "3": "66.67"
+                        },
+                        {
+                            "0": "30",
+                            "1": 4,
+                            "2": "2",
+                            "3": "50.00"
+                        },
+                        {
+                            "0": "41",
+                            "1": 2,
+                            "2": "1",
+                            "3": "50.00"
+                        },
+                        {
+                            "0": "222",
+                            "1": 1,
+                            "2": "0",
+                            "3": "0.00"
+                        },
+                        {
+                            "0": "850",
+                            "1": 5,
+                            "2": "0",
+                            "3": "0.00"
+                        },
+                        {
+                            "0": "158",
+                            "1": 1,
+                            "2": "0",
+                            "3": "0.00"
+                        },
+                        {
+                            "0": "32",
+                            "1": 1,
+                            "2": "0",
+                            "3": "0.00"
+                        },
+                        {
+                            "0": "115",
+                            "1": 1,
+                            "2": "0",
+                            "3": "0.00"
+                        },
+                        {
+                            "0": "34A",
+                            "1": 2,
+                            "2": "0",
+                            "3": "0.00"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "route_number",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_passengers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "frequent_delays",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "frequent_delay_percentage",
+                            "field": "3",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 18 records retrieved in 1.643ms"
+                    },
+                    "totalRowCount": 18,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 1,
+                    "sql": "\n\nSELECT\n    br.route_number,\n    COUNT(*) AS total_passengers,\n    SUM(CASE\n        WHEN pr.late_frequency IN ('Often', 'Very often')\n        THEN 1 ELSE 0\n    END) AS frequent_delays,\n    ROUND(\n        SUM(CASE\n            WHEN pr.late_frequency IN ('Often', 'Very often')\n            THEN 1 ELSE 0\n        END) * 100.0 / COUNT(*), 2\n    ) AS frequent_delay_percentage\nFROM Passenger_Response pr\nJOIN Bus_Route br\n    ON pr.route_id = br.route_id\nGROUP BY br.route_id, br.route_number\nORDER BY frequent_delay_percentage DESC",
+                    "updatable": false,
+                    "fullTableName": ""
+                },
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "ea3404ec-7a5b-46cc-dda2-4887a677e9d1",
+                    "rows": [],
+                    "columns": [
+                        {
+                            "title": "*",
+                            "field": "0",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 0 records retrieved in 0.473ms"
+                    },
+                    "totalRowCount": 0,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- Passenger-reported lateness by route\nUSE bus_delay_research",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 23,
+                "end": 42,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "1d87b3c7-9071-4dcf-b5ac-2e6b65292045"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 590
+                        },
+                        "contentStart": 40,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "1d87b3c7-9071-4dcf-b5ac-2e6b65292045",
+                    "rows": [
+                        {
+                            "0": "850",
+                            "1": 5,
+                            "2": "4",
+                            "3": "80.00"
+                        },
+                        {
+                            "0": "30",
+                            "1": 4,
+                            "2": "3",
+                            "3": "75.00"
+                        },
+                        {
+                            "0": "37",
+                            "1": 3,
+                            "2": "2",
+                            "3": "66.67"
+                        },
+                        {
+                            "0": "41",
+                            "1": 2,
+                            "2": "2",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "40",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "222",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "422",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "32",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "115",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "36",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        },
+                        {
+                            "0": "33",
+                            "1": 2,
+                            "2": "1",
+                            "3": "50.00"
+                        },
+                        {
+                            "0": "1A",
+                            "1": 1,
+                            "2": "1",
+                            "3": "100.00"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "route_number",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_passengers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "missed_service_reports",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "missed_service_percentage",
+                            "field": "3",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 12 records retrieved in 4.1ms"
+                    },
+                    "totalRowCount": 12,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- Routes with reported missed services\nSELECT\n    br.route_number,\n    COUNT(*) AS total_passengers,\n    SUM(CASE\n        WHEN pr.missed_service_experienced = 'Yes'\n        THEN 1 ELSE 0\n    END) AS missed_service_reports,\n    ROUND(\n        SUM(CASE\n            WHEN pr.missed_service_experienced = 'Yes'\n            THEN 1 ELSE 0\n        END) * 100.0 / COUNT(*), 2\n    ) AS missed_service_percentage\nFROM Passenger_Response pr\nJOIN Bus_Route br\n    ON pr.route_id = br.route_id\nGROUP BY br.route_id, br.route_number\nHAVING missed_service_reports > 0\nORDER BY missed_service_reports DESC",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 43,
+                "end": 64,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "3c9b563b-5220-41e5-ebb0-97aa400b21b9"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 537
+                        },
+                        "contentStart": 42,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "3c9b563b-5220-41e5-ebb0-97aa400b21b9",
+                    "rows": [
+                        {
+                            "0": "130",
+                            "1": "Roadworks or diversions",
+                            "2": 1
+                        },
+                        {
+                            "0": "222",
+                            "1": "Traffic congestion",
+                            "2": 1
+                        },
+                        {
+                            "0": "222",
+                            "1": "Boarding or alighting delays",
+                            "2": 1
+                        },
+                        {
+                            "0": "30",
+                            "1": "Traffic congestion",
+                            "2": 1
+                        },
+                        {
+                            "0": "30",
+                            "1": "Roadworks or diversions",
+                            "2": 1
+                        },
+                        {
+                            "0": "32",
+                            "1": "Traffic congestion",
+                            "2": 1
+                        },
+                        {
+                            "0": "32",
+                            "1": "Roadworks or diversions",
+                            "2": 1
+                        },
+                        {
+                            "0": "33",
+                            "1": "Traffic congestion",
+                            "2": 3
+                        },
+                        {
+                            "0": "33",
+                            "1": "Boarding or alighting delays",
+                            "2": 1
+                        },
+                        {
+                            "0": "33",
+                            "1": "Vehicle issues",
+                            "2": 1
+                        },
+                        {
+                            "0": "34A",
+                            "1": "Traffic congestion",
+                            "2": 2
+                        },
+                        {
+                            "0": "36",
+                            "1": "Boarding or alighting delays",
+                            "2": 1
+                        },
+                        {
+                            "0": "41",
+                            "1": "Traffic congestion",
+                            "2": 1
+                        },
+                        {
+                            "0": "850",
+                            "1": "Traffic congestion",
+                            "2": 1
+                        },
+                        {
+                            "0": "850",
+                            "1": "Boarding or alighting delays",
+                            "2": 1
+                        },
+                        {
+                            "0": "850",
+                            "1": "Vehicle issues",
+                            "2": 1
+                        },
+                        {
+                            "0": "X74",
+                            "1": "Traffic congestion",
+                            "2": 1
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "route_number",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "delay_factor",
+                            "field": "1",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_drivers",
+                            "field": "2",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 17 records retrieved in 2.058ms"
+                    },
+                    "totalRowCount": 17,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- Driver-reported delay factors by route\nSELECT\n    br.route_number,\n    df.factor_name AS delay_factor,\n    COUNT(DISTINCT dr.respondent_id) AS total_drivers\nFROM Driver_Response dr\n\nJOIN Driver_Route droute\n    ON dr.respondent_id = droute.respondent_id\n\nJOIN Bus_Route br\n    ON droute.route_id = br.route_id\n\nJOIN Delay_Factor df\n    ON dr.main_delay_factor_id = df.factor_id\n\nWHERE df.factor_type = 'Delay'\n\nGROUP BY br.route_id, br.route_number,\n         df.factor_id, df.factor_name\n\nORDER BY br.route_number, total_drivers DESC",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 65,
+                "end": 85,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "e330b5ef-4223-416e-c3b9-45448d365dfd"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 550
+                        },
+                        "contentStart": 55,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "e330b5ef-4223-416e-c3b9-45448d365dfd",
+                    "rows": [
+                        {
+                            "0": "Traffic congestion",
+                            "1": 8,
+                            "2": 1
+                        },
+                        {
+                            "0": "Boarding or alighting delays",
+                            "1": 4,
+                            "2": 2
+                        },
+                        {
+                            "0": "Roadworks or diversions",
+                            "1": 3,
+                            "2": 3
+                        },
+                        {
+                            "0": "Vehicle issues",
+                            "1": 2,
+                            "2": 4
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "factor_name",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_drivers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "factor_rank",
+                            "field": "2",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 4 records retrieved in 1.957ms"
+                    },
+                    "totalRowCount": 4,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- Rank the main delay factors using a window function\nWITH Factor_Counts AS (\n    SELECT\n        df.factor_name,\n        COUNT(*) AS total_drivers\n    FROM Driver_Response dr\n    JOIN Delay_Factor df\n        ON dr.main_delay_factor_id = df.factor_id\n    WHERE df.factor_type = 'Delay'\n      AND df.is_signifiance_factor = TRUE\n    GROUP BY df.factor_id, df.factor_name\n)\n\nSELECT\n    factor_name,\n    total_drivers,\n    DENSE_RANK() OVER (\n        ORDER BY total_drivers DESC\n    ) AS factor_rank\nFROM Factor_Counts\nORDER BY factor_rank, factor_name",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 86,
+                "end": 115,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "a3f84803-c1ec-4a50-8801-bd120a766014"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 679
+                        },
+                        "contentStart": 50,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "a3f84803-c1ec-4a50-8801-bd120a766014",
+                    "rows": [
+                        {
+                            "0": "850",
+                            "1": 5,
+                            "2": 3
+                        },
+                        {
+                            "0": "30",
+                            "1": 4,
+                            "2": 2
+                        },
+                        {
+                            "0": "37",
+                            "1": 3,
+                            "2": 0
+                        },
+                        {
+                            "0": "33",
+                            "1": 2,
+                            "2": 5
+                        },
+                        {
+                            "0": "34A",
+                            "1": 2,
+                            "2": 2
+                        },
+                        {
+                            "0": "41",
+                            "1": 2,
+                            "2": 1
+                        },
+                        {
+                            "0": "222",
+                            "1": 1,
+                            "2": 2
+                        },
+                        {
+                            "0": "32",
+                            "1": 1,
+                            "2": 2
+                        },
+                        {
+                            "0": "36",
+                            "1": 1,
+                            "2": 1
+                        },
+                        {
+                            "0": "1",
+                            "1": 1,
+                            "2": 0
+                        },
+                        {
+                            "0": "102",
+                            "1": 1,
+                            "2": 0
+                        },
+                        {
+                            "0": "103",
+                            "1": 1,
+                            "2": 0
+                        },
+                        {
+                            "0": "115",
+                            "1": 1,
+                            "2": 0
+                        },
+                        {
+                            "0": "158",
+                            "1": 1,
+                            "2": 0
+                        },
+                        {
+                            "0": "1A",
+                            "1": 1,
+                            "2": 0
+                        },
+                        {
+                            "0": "40",
+                            "1": 1,
+                            "2": 0
+                        },
+                        {
+                            "0": "422",
+                            "1": 1,
+                            "2": 0
+                        },
+                        {
+                            "0": "A3",
+                            "1": 1,
+                            "2": 0
+                        },
+                        {
+                            "0": "130",
+                            "1": 0,
+                            "2": 1
+                        },
+                        {
+                            "0": "X74",
+                            "1": 0,
+                            "2": 1
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "route_number",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_passengers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_drivers",
+                            "field": "2",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 20 records retrieved in 0.978ms"
+                    },
+                    "totalRowCount": 20,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- Compare passenger and driver coverage by route\nWITH Passenger_Counts AS (\n    SELECT\n        route_id,\n        COUNT(*) AS total_passengers\n    FROM Passenger_Response\n    GROUP BY route_id\n),\n\nDriver_Counts AS (\n    SELECT\n        route_id,\n        COUNT(DISTINCT respondent_id) AS total_drivers\n    FROM Driver_Route\n    GROUP BY route_id\n)\n\nSELECT\n    br.route_number,\n    COALESCE(pc.total_passengers, 0) AS total_passengers,\n    COALESCE(dc.total_drivers, 0) AS total_drivers\nFROM Bus_Route br\n\nLEFT JOIN Passenger_Counts pc\n    ON br.route_id = pc.route_id\n\nLEFT JOIN Driver_Counts dc\n    ON br.route_id = dc.route_id\n\nORDER BY total_passengers DESC, total_drivers DESC",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 116,
+                "end": 141,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "475020e3-157a-4640-a191-0ca621c76c5d"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 704
+                        },
+                        "contentStart": 56,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "475020e3-157a-4640-a191-0ca621c76c5d",
+                    "rows": [
+                        {
+                            "0": "33",
+                            "1": 2,
+                            "2": "100.00"
+                        },
+                        {
+                            "0": "37",
+                            "1": 3,
+                            "2": "66.67"
+                        },
+                        {
+                            "0": "30",
+                            "1": 4,
+                            "2": "50.00"
+                        },
+                        {
+                            "0": "41",
+                            "1": 2,
+                            "2": "50.00"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "route_number",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_passengers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "delay_percentage",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 4 records retrieved in 1.747ms"
+                    },
+                    "totalRowCount": 4,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- Identify routes with above-average reported lateness\nWITH Route_Statistics AS (\n    SELECT\n        br.route_number,\n        COUNT(*) AS total_passengers,\n        AVG(CASE\n            WHEN pr.late_frequency IN ('Often', 'Very often')\n            THEN 1.0 ELSE 0.0\n        END) * 100 AS delay_percentage\n    FROM Passenger_Response pr\n    JOIN Bus_Route br\n        ON pr.route_id = br.route_id\n    GROUP BY br.route_id, br.route_number\n    HAVING COUNT(*) >= 2\n)\n\nSELECT\n    route_number,\n    total_passengers,\n    ROUND(delay_percentage, 2) AS delay_percentage\nFROM Route_Statistics\nWHERE delay_percentage > (\n    SELECT AVG(delay_percentage)\n    FROM Route_Statistics\n)\nORDER BY delay_percentage DESC",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 142,
+                "end": 167,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "71bceba1-37f3-4c35-d962-a576b2da0968"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 687
+                        },
+                        "contentStart": 54,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "95e1a9c6-66cf-4d3d-e1da-6bd692d91cca",
+                    "resultId": "71bceba1-37f3-4c35-d962-a576b2da0968",
+                    "rows": [
+                        {
+                            "0": "850",
+                            "1": 5,
+                            "2": "0.00",
+                            "3": "0.00",
+                            "4": "80.00"
+                        },
+                        {
+                            "0": "30",
+                            "1": 4,
+                            "2": "50.00",
+                            "3": "75.00",
+                            "4": "75.00"
+                        },
+                        {
+                            "0": "37",
+                            "1": 3,
+                            "2": "66.67",
+                            "3": "66.67",
+                            "4": "66.67"
+                        },
+                        {
+                            "0": "34A",
+                            "1": 2,
+                            "2": "0.00",
+                            "3": "0.00",
+                            "4": "0.00"
+                        },
+                        {
+                            "0": "41",
+                            "1": 2,
+                            "2": "50.00",
+                            "3": "50.00",
+                            "4": "100.00"
+                        },
+                        {
+                            "0": "33",
+                            "1": 2,
+                            "2": "100.00",
+                            "3": "50.00",
+                            "4": "50.00"
+                        },
+                        {
+                            "0": "40",
+                            "1": 1,
+                            "2": "100.00",
+                            "3": "100.00",
+                            "4": "100.00"
+                        },
+                        {
+                            "0": "222",
+                            "1": 1,
+                            "2": "0.00",
+                            "3": "100.00",
+                            "4": "100.00"
+                        },
+                        {
+                            "0": "102",
+                            "1": 1,
+                            "2": "100.00",
+                            "3": "0.00",
+                            "4": "0.00"
+                        },
+                        {
+                            "0": "103",
+                            "1": 1,
+                            "2": "100.00",
+                            "3": "0.00",
+                            "4": "0.00"
+                        },
+                        {
+                            "0": "422",
+                            "1": 1,
+                            "2": "100.00",
+                            "3": "0.00",
+                            "4": "100.00"
+                        },
+                        {
+                            "0": "158",
+                            "1": 1,
+                            "2": "0.00",
+                            "3": "0.00",
+                            "4": "0.00"
+                        },
+                        {
+                            "0": "32",
+                            "1": 1,
+                            "2": "0.00",
+                            "3": "100.00",
+                            "4": "100.00"
+                        },
+                        {
+                            "0": "115",
+                            "1": 1,
+                            "2": "0.00",
+                            "3": "100.00",
+                            "4": "100.00"
+                        },
+                        {
+                            "0": "A3",
+                            "1": 1,
+                            "2": "100.00",
+                            "3": "100.00",
+                            "4": "0.00"
+                        },
+                        {
+                            "0": "36",
+                            "1": 1,
+                            "2": "100.00",
+                            "3": "0.00",
+                            "4": "100.00"
+                        },
+                        {
+                            "0": "1",
+                            "1": 1,
+                            "2": "100.00",
+                            "3": "100.00",
+                            "4": "0.00"
+                        },
+                        {
+                            "0": "1A",
+                            "1": 1,
+                            "2": "100.00",
+                            "3": "0.00",
+                            "4": "100.00"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "route_number",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total_passengers",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "frequent_delay_pct",
+                            "field": "2",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "early_departure_pct",
+                            "field": "3",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "missed_service_pct",
+                            "field": "4",
+                            "dataType": {
+                                "type": 10,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 65,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrOneOrZero",
+                                "synonyms": [
+                                    "FIXED",
+                                    "NUMERIC",
+                                    "DEC"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 18 records retrieved in 1.35ms"
+                    },
+                    "totalRowCount": 18,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- creating a comprehensive route reliability summary\nSELECT\n    br.route_number,\n    COUNT(*) AS total_passengers,\n\n    ROUND(AVG(CASE\n        WHEN pr.late_frequency IN ('Often', 'Very often')\n        THEN 1.0 ELSE 0.0\n    END) * 100, 2) AS frequent_delay_pct,\n\n    ROUND(AVG(CASE\n        WHEN pr.early_departure_observed = 'Yes'\n        THEN 1.0 ELSE 0.0\n    END) * 100, 2) AS early_departure_pct,\n\n    ROUND(AVG(CASE\n        WHEN pr.missed_service_experienced = 'Yes'\n        THEN 1.0 ELSE 0.0\n    END) * 100, 2) AS missed_service_pct\n\nFROM Passenger_Response pr\nJOIN Bus_Route br\n    ON pr.route_id = br.route_id\n\nGROUP BY br.route_id, br.route_number\nORDER BY total_passengers DESC",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 168,
+                "end": 168,
+                "language": "mysql",
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 0
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        }
+    ]
+}

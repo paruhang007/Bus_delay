@@ -1,0 +1,761 @@
+{
+    "type": "MySQLNotebook",
+    "version": "1.0",
+    "caption": "DB Notebook 6",
+    "content": "/*  We will demonstrate all four operations using a fictional passenger response without affecting our actual questionnaire data. \nA transaction allows us to perform several database operations and reverse them using ROLLBACK.  */\n\nUSE bus_delay_research;\n\nSTART TRANSACTION;\n-- inserting a new respondent  \nINSERT INTO Respondent (\n    respondent_type,\n    submitted_at\n)\nVALUES (\n    'Passenger',\n    NOW()\n);\n\nSET @test_respondent_id = LAST_INSERT_ID();\n\n-- inserting a passanger response \nINSERT INTO Passenger_Response (\n    respondent_id,\n    route_id,\n    late_frequency,\n    usual_delay,\n    early_departure_observed,\n    missed_service_experienced\n)\nVALUES (\n    @test_respondent_id,\n    (SELECT route_id\n     FROM Bus_Route\n     WHERE route_number = '850'),\n    'Often',\n    '6-10 minutes',\n    'No',\n    'Yes'\n);\n\n-- retriving the insertrd Data\nSELECT\n    r.respondent_id,\n    r.respondent_type,\n    r.submitted_at,\n    br.route_number,\n    pr.late_frequency,\n    pr.usual_delay,\n    pr.early_departure_observed,\n    pr.missed_service_experienced\nFROM Respondent r\nJOIN Passenger_Response pr\n    ON r.respondent_id = pr.respondent_id\nLEFT JOIN Bus_Route br\n    ON pr.route_id = br.route_id\nWHERE r.respondent_id = @test_respondent_id;\n-- updating the table \nUPDATE Passenger_Response\nSET\n    late_frequency = 'Very often',\n    usual_delay = '11-15 minutes'\nWHERE respondent_id = @test_respondent_id;\nSELECT *\nFROM Passenger_Response\nWHERE respondent_id = @test_respondent_id;\n-- deleting the test record, removing it from the child record before the parent record because of foreign key relationship\nDELETE FROM Passenger_Response\nWHERE respondent_id = @test_respondent_id;\n\n-- final removal \nDELETE FROM Respondent\nWHERE respondent_id = @test_respondent_id;\n-- reversing the test transaction, ensuring that none of the test data changes are permanently saved.\nROLLBACK;\n-- verifying the original data  \nSELECT 'Respondent' AS table_name, COUNT(*) AS total\nFROM Respondent\n\nUNION ALL\n\nSELECT 'Passenger_Response', COUNT(*)\nFROM Passenger_Response\n\nUNION ALL\n\nSELECT 'Driver_Response', COUNT(*)\nFROM Driver_Response;\n",
+    "options": {
+        "tabSize": 4,
+        "insertSpaces": true,
+        "indentSize": 4,
+        "defaultEOL": "LF",
+        "trimAutoWhitespace": true
+    },
+    "viewState": {
+        "cursorState": [
+            {
+                "inSelectionMode": false,
+                "selectionStart": {
+                    "lineNumber": 39,
+                    "column": 31
+                },
+                "position": {
+                    "lineNumber": 39,
+                    "column": 31
+                }
+            }
+        ],
+        "viewState": {
+            "scrollLeft": 0,
+            "firstPosition": {
+                "lineNumber": 32,
+                "column": 1
+            },
+            "firstPositionDeltaTop": 0
+        },
+        "contributionsState": {
+            "editor.contrib.folding": {},
+            "editor.contrib.wordHighlighter": false
+        }
+    },
+    "contexts": [
+        {
+            "state": {
+                "start": 1,
+                "end": 6,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "3f0dcb85-4916-4bbc-fb57-fc345e8c5884",
+                            "content": "OK, 0 records retrieved in 0.416ms"
+                        },
+                        {
+                            "type": 2,
+                            "index": 1,
+                            "resultId": "81a78bfd-2b36-4df9-c63b-4ecc44786180",
+                            "content": "OK, 0 records retrieved in 0.26ms"
+                        }
+                    ]
+                },
+                "currentHeight": 46,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 255
+                        },
+                        "contentStart": 232,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 255,
+                            "length": 20
+                        },
+                        "contentStart": 257,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 7,
+                "end": 18,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "31b7e959-0d5b-43a3-e483-1278598aac35",
+                            "content": "OK, 1 row affected in 1.2ms"
+                        },
+                        {
+                            "type": 2,
+                            "index": 1,
+                            "resultId": "19ffb032-a9e0-4099-ffe5-d8caeb32198d",
+                            "content": "OK, 0 records retrieved in 1.003ms"
+                        }
+                    ]
+                },
+                "currentHeight": 46,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 135
+                        },
+                        "contentStart": 32,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 135,
+                            "length": 45
+                        },
+                        "contentStart": 137,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 180,
+                            "length": 1
+                        },
+                        "contentStart": 179,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 19,
+                "end": 38,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "424b83db-68f0-46b8-8a2a-1cfb55ae7f47",
+                            "content": "OK, 1 row affected in 0.782ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 365
+                        },
+                        "contentStart": 35,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 365,
+                            "length": 1
+                        },
+                        "contentStart": 364,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 39,
+                "end": 54,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "57d525da-a780-4887-9f46-83be553147ac"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 420
+                        },
+                        "contentStart": 31,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "347a0274-df61-457a-c1b0-e75d8225570e",
+                    "resultId": "57d525da-a780-4887-9f46-83be553147ac",
+                    "rows": [
+                        {
+                            "0": 52,
+                            "1": "Passenger",
+                            "2": "2026-11-29 13:59:11",
+                            "3": "850",
+                            "4": "Often",
+                            "5": "6-10 minutes",
+                            "6": "No",
+                            "7": "Yes"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "respondent_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "respondent_type",
+                            "field": "1",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "submitted_at",
+                            "field": "2",
+                            "dataType": {
+                                "type": 26,
+                                "dateTimePrecision": 8,
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "route_number",
+                            "field": "3",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "late_frequency",
+                            "field": "4",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "usual_delay",
+                            "field": "5",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "early_departure_observed",
+                            "field": "6",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "missed_service_experienced",
+                            "field": "7",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 1 record retrieved in 0.93ms"
+                    },
+                    "totalRowCount": 1,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- retriving the insertrd DEALLOCATE PREPARESELECT\nSELECT\n    r.respondent_id,\n    r.respondent_type,\n    r.submitted_at,\n    br.route_number,\n    pr.late_frequency,\n    pr.usual_delay,\n    pr.early_departure_observed,\n    pr.missed_service_experienced\nFROM Respondent r\nJOIN Passenger_Response pr\n    ON r.respondent_id = pr.respondent_id\nLEFT JOIN Bus_Route br\n    ON pr.route_id = br.route_id\nWHERE r.respondent_id = @test_respondent_id",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 55,
+                "end": 60,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "b3096d19-b526-46d4-e807-ab28db123a99",
+                            "content": "OK, 1 row affected in 1.167ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 164
+                        },
+                        "contentStart": 23,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 61,
+                "end": 63,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "697f2d5e-f793-40d9-976f-7103adb22c40"
+                    ]
+                },
+                "currentHeight": 352.3046875,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 75
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "347a0274-df61-457a-c1b0-e75d8225570e",
+                    "resultId": "697f2d5e-f793-40d9-976f-7103adb22c40",
+                    "rows": [
+                        {
+                            "0": 35,
+                            "1": 52,
+                            "2": 18,
+                            "3": "Very often",
+                            "4": "11-15 minutes",
+                            "5": "No",
+                            "6": "Yes"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "response_id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": true,
+                            "nullable": false,
+                            "autoIncrement": true
+                        },
+                        {
+                            "title": "respondent_id",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "route_id",
+                            "field": "2",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": true,
+                            "autoIncrement": false,
+                            "default": null
+                        },
+                        {
+                            "title": "late_frequency",
+                            "field": "3",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "usual_delay",
+                            "field": "4",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "early_departure_observed",
+                            "field": "5",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "missed_service_experienced",
+                            "field": "6",
+                            "dataType": {
+                                "type": 43,
+                                "needsQuotes": true
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 1 record retrieved in 0.478ms"
+                    },
+                    "totalRowCount": 1,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SELECT *\nFROM Passenger_Response\nWHERE respondent_id = @test_respondent_id",
+                    "updatable": true,
+                    "fullTableName": "Passenger_Response"
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 64,
+                "end": 67,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "cdc43759-a22f-4e8e-fea5-a159ae097f90",
+                            "content": "OK, 1 row affected in 0.921ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 197
+                        },
+                        "contentStart": 125,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 197,
+                            "length": 1
+                        },
+                        "contentStart": 196,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 68,
+                "end": 70,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "ffa06f95-5ae4-4eeb-ff15-4239a2d8389b",
+                            "content": "OK, 1 row affected in 2.423ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 83
+                        },
+                        "contentStart": 19,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 71,
+                "end": 72,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "4b98a50d-d447-4afe-9227-1cab108abe9f",
+                            "content": "OK, 0 records retrieved in 0.833ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 111
+                        },
+                        "contentStart": 102,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 73,
+                "end": 85,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "59e86d8a-1c74-4844-8652-00d83aa6594b"
+                    ]
+                },
+                "currentHeight": 352,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 244
+                        },
+                        "contentStart": 33,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "347a0274-df61-457a-c1b0-e75d8225570e",
+                    "resultId": "59e86d8a-1c74-4844-8652-00d83aa6594b",
+                    "rows": [
+                        {
+                            "0": "Respondent",
+                            "1": 47
+                        },
+                        {
+                            "0": "Passenger_Response",
+                            "1": 30
+                        },
+                        {
+                            "0": "Driver_Response",
+                            "1": 17
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "table_name",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "total",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 1.258ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "-- verifying the original data  \nSELECT 'Respondent' AS table_name, COUNT(*) AS total\nFROM Respondent\n\nUNION ALL\n\nSELECT 'Passenger_Response', COUNT(*)\nFROM Passenger_Response\n\nUNION ALL\n\nSELECT 'Driver_Response', COUNT(*)\nFROM Driver_Response",
+                    "updatable": false,
+                    "fullTableName": ""
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 86,
+                "end": 86,
+                "language": "mysql",
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 0
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        }
+    ]
+}
